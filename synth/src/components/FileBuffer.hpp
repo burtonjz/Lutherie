@@ -32,7 +32,6 @@ class FileBuffer :
     public BufferProcessor
 {
 private:
-    BufferTrigger* trigger_ = nullptr ;
     SF_INFO info_ ;
     SNDFILE* file_ = nullptr ;
     size_t sampleRate_ ;
@@ -49,7 +48,7 @@ public:
     FileStatus onPathSet(const std::filesystem::path& path) override ;
 
     // Buffer Processor
-    void process(BufferAccessor& accessor) override ;
+    void processBuffer() override ;
     void onPrepare(AudioContext ctx) override ;
 
 private:

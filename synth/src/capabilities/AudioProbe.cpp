@@ -20,41 +20,73 @@
 AudioProbe::AudioProbe(
     NodeContext node,
     AudioAnalyzer& analyzer, DataSink& sink, 
-    size_t bufferSize, size_t scratchSize
+    size_t numInputs, size_t bufferSize
 ):
     node_(node),
     analyzer_(analyzer),
     sink_(sink),
-    buffer_(bufferSize),
-    scratch_(scratchSize),
-    result_(analyzer.maxOutputSize())
-{}
+    numInputs_(numInputs),
+    buffer_(),
+    captureStorage_(numInputs, std::vector<float>(analyzer_.captureSize())),
+    capture_(),
+    scratch_(numInputs, std::vector<float>(analyzer_.hopSize())),
+    result_(numInputs, std::vector<float>(analyzer_.resultSize()))
+{
+    for ( size_t ch = 0; ch < numInputs_; ++ch ){
+        buffer_.emplace_back(
+            std::make_unique<LockFreeRingBuffer<float>>(bufferSize)
+        );
 
-bool AudioProbe::collecting() const {
-    return collecting_ ;
+        capture_.emplace_back(
+            std::span<float>{captureStorage_[ch]}
+        );
+    }
 }
 
-void AudioProbe::setCollecting(bool c){
-    collecting_ = c ;
+void AudioProbe::onData(size_t ch, std::span<const double> data) noexcept {
+    buffer_[ch]->push(data.data(), data.size());
 }
 
-void AudioProbe::onData(std::span<const double> data) noexcept {
-    buffer_.push(data.data(), data.size());
-}
+void AudioProbe::processLoop() {
+    size_t hopSize = analyzer_.hopSize();
+    size_t windowStride = analyzer_.windowStride();
 
-void AudioProbe::processLoop(){
-    size_t count = buffer_.pop(scratch_.data(), scratch_.size());
-    if ( count == 0 ) return ;
+    for (size_t ch = 0; ch < numInputs_; ++ch) {
+        auto& buf = *buffer_[ch].get();
+        auto& scratch = scratch_[ch];
+        CaptureBuffer capture(capture_[ch]);
+        auto& result = result_[ch];
 
-    size_t numProcessed = analyzer_.process(scratch_, result_);
-    if ( numProcessed == 0 ) return ;
+        if ( buf.available() < hopSize ) continue ;
+        if ( buf.pop(scratch.data(), hopSize) != hopSize ) continue ;
 
-    DataApiHeader header = {
-        .type = node_.type,
-        .id = static_cast<uint32_t>(node_.id),
-        .channel = static_cast<uint32_t>(node_.channel),
-        .size = numProcessed
-    };
+        assert(
+            capture.append(
+                std::span<const float>(scratch.data(), 
+                hopSize)
+            ) == hopSize
+        );
 
-    sink_.onResult(header, result_);
+        if ( !capture.full() ) continue ;
+
+        size_t numProcessed = analyzer_.process(
+            ch,
+            capture.data(),
+            result
+        );
+
+        // shift capture window (if no overlap, just resets capture)
+        capture.advance(windowStride);
+
+        if ( numProcessed == 0 ) continue ;
+
+        DataApiHeader header = {
+            .type = node_.type,
+            .id = static_cast<uint32_t>(node_.id),
+            .channel = static_cast<uint32_t>(ch),
+            .size = numProcessed
+        };
+
+        sink_.onResult(header, result);
+    }
 }

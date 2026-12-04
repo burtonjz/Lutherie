@@ -353,7 +353,7 @@ const std::vector<double>& AudioDevice::processFrame(){
         auto& output = outputs_[ep];
         output = 0.0 ;
         for ( const auto& conn : signalChain_.getSinks(ep) ){
-            output += conn.component->getLastSample(conn.index);
+            output += conn.component->lastSample(conn.index);
         }
     }
     return {outputs_.data(), outputs_.size()} ;

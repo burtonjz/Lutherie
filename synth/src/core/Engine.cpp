@@ -20,6 +20,8 @@
 #include "core/AudioEngine.hpp"
 #include "core/MidiEngine.hpp"
 #include "core/ComponentManager.hpp"
+#include "dsp/Wavetable.hpp"
+#include "dsp/NoiseGenerator.hpp"
 #include "api/StreamingApiHandler.hpp"
 #include "api/ControlApiHandler.hpp"
 #include "api/DataApiHandler.hpp"
@@ -76,6 +78,10 @@ Engine::Engine():
 void Engine::initialize(){
     // AudioEngine::instance()->initialize();
 
+    initializeUserResourceFolder();
+    Wavetable::initialize();
+    NoiseGenerator::initialize();
+
     // Start API threads
     controlApiRunning_ = true ;
     controlApiThread_ = std::thread([&](){
@@ -91,8 +97,6 @@ void Engine::initialize(){
     streamApiThread_ = std::thread([&](){
         StreamingApiHandler::instance()->start();
     });
-
-    initializeUserResourceFolder();
 
     // this thread just sleeps until we're done running
     while ( !stop_flag && controlApiRunning_ ){

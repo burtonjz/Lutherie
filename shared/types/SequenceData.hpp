@@ -41,16 +41,16 @@ struct SequenceNote {
 };
 
 inline void to_json(json& j, const SequenceNote& note){
-    j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI_VALUE, name)] = note.pitch ;
+    j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI, name)] = note.pitch ;
     j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::VELOCITY, name)] = note.velocity ;
-    j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::START_POSITION, name)] = note.startBeat ;
+    j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::START, name)] = note.startBeat ;
     j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::DURATION, name)] = note.duration ;
 }
 
 inline void from_json(const json& j, SequenceNote& note){
-    note.pitch =     j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI_VALUE, name)];
+    note.pitch =     j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI, name)];
     note.velocity =  j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::VELOCITY, name)];
-    note.startBeat = j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::START_POSITION, name)];
+    note.startBeat = j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::START, name)];
     note.duration =  j[GET_PARAMETER_TRAIT_MEMBER(ParameterType::DURATION, name)];
 }
 

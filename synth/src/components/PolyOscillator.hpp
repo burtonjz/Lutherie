@@ -18,65 +18,72 @@
 #ifndef __MODULE_POLYOSCILLATOR_HPP_
 #define __MODULE_POLYOSCILLATOR_HPP_
 
+#include "core/Node.hpp"
+#include "dsp/WavetableOscillator.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/MidiObserver.hpp"
+#include "interfaces/AudioProcessor.hpp"
+#include "interfaces/ParameterAccessor.hpp"
+#include "interfaces/ParameterObserver.hpp"
+#include "interfaces/SlotManager.hpp"
 #include "midi/MidiNote.hpp"
-#include "core/AudioSignalComponent.hpp"
-#include "midi/MidiEventListener.hpp"
-#include "containers/RTMap.hpp"
-#include "containers/FixedPool.hpp"
-#include "components/Oscillator.hpp"
-#include "types/ParameterType.hpp"
+
 #include "configs/PolyOscillatorConfig.hpp"
-#include <cstdint>
+#include "params/SlotBank.hpp"
 
-
-class PolyOscillator : public AudioSignalComponent, public MidiEventListener {
+class PolyOscillator : 
+    public Node,
+    public ComponentInfo,
+    public MidiObserver,
+    public AudioProcessor,
+    public ParameterObserver,
+    public SlotManager
+{
 private:
-    RTMap<uint8_t, Oscillator*, 128> children_ ;
-    FixedPool<Oscillator, 128> childPool_ ;
+    size_t sampleRate_ = 0 ;
 
-    // child modulation/parameter storage
-    std::array<ModulatorComponent*, N_PARAMETER_TYPES> modulators_ ;
-    std::array<ModulationData, N_PARAMETER_TYPES> modulationData_ ;
+    // instrument-wide parameters
+    SlotAccessor<ParameterType::WAVEFORM> waveform_ ;
+    SlotAccessor<ParameterType::GAIN> gain_ ; // auto-gain for perceptual balance between waveforms
+    SlotAccessor<ParameterType::DETUNE> detune_ ;
 
-    std::array<ModulatorComponent*, N_PARAMETER_TYPES> depthModulators_ ;
-    std::array<ModulationData, N_PARAMETER_TYPES> depthModulationData_ ;
-    
-    std::array<std::optional<double>, N_PARAMETER_TYPES> depthOverrides_ ;
-    std::array<std::optional<ModulationStrategy>, N_PARAMETER_TYPES> strategyOverrides_ ;
-    
+    // pooled parameters
+    ParameterAccessor frequency_ ;
+    ParameterAccessor phase_ ;
+    ParameterAccessor amplitude_ ;
+
+    // cached slots for hot path
+    std::array<SlotAccessor<ParameterType::FREQUENCY>, MidiNote::COUNT> freqPool_ ;
+    std::array<SlotAccessor<ParameterType::PHASE>, MidiNote::COUNT> phasePool_ ;
+    std::array<SlotAccessor<ParameterType::AMPLITUDE>, MidiNote::COUNT> ampPool_ ;
+
+
+    std::array<WavetableOscillator, MidiNote::COUNT> osc_ ;
+
+    PooledSlotBank* bank_ = nullptr ;
+
 public:
-    // Constructors
-    PolyOscillator(ComponentId id, PolyOscillatorConfig cfg);
+    PolyOscillator(int id, PolyOscillatorConfig cfg);
+
+    // MIDI Observer
+    void onKeyPressed(const MidiNote& note) override ; 
+    void onKeyReleased(const MidiNote& note) override ;
+    void onKeyOff(const MidiNote& note) override ;
     
-    // Module Overrides
-    bool isGenerative() const override ;
-    void calculateSample() override ;
-    void clearBuffer() override ;
-    void tick() override ;
+    // Audio Processor
+    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void onPrepare(AudioContext ctx) override ;
 
-    // MidiEventListener Overrides
-    void onKeyPressed(const ActiveNote* note, bool rePress = false) override ;
-    void onKeyReleased(ActiveNote anote) override ;
-    void onKeyOff(ActiveNote anote) override ;
+    // ParameterObserver
+    void onParameterChanged(ParameterType, uint16_t) override ;
 
-    // BaseComponent Overrides
-    ModulatorComponent* getParameterModulator(ParameterType p) const  override ;
-    ModulatorComponent* getParameterDepthModulator(ParameterType p) const override ;
-    double getParameterDepth(ParameterType p) const override ;
-    void setParameterDepth(ParameterType p, double depth) override ;
-    ModulationStrategy getParameterModulationStrategy(ParameterType p) const override ;
-    void setParameterModulationStrategy(ParameterType p, ModulationStrategy strat) override ;
-    void updateParameters() override ;
-    void onSetParameterModulation(ParameterType p, ModulatorComponent* m, ModulationData d = {} ) override ;
-    void onRemoveParameterModulation(ParameterType p) override ;
-    void onSetParameterDepthModulation(ParameterType p, ModulatorComponent* m, ModulationData d = {} ) override ;
-    void onRemoveParameterDepthModulation(ParameterType p) override ;
-
-    void updateGain();
+    // Slot Manager
+    std::optional<SlotIndex> acquire(const SlotBankView&, uint32_t key) override ;
 
 private:
-    void updateModulationInitialValue(Oscillator* osc);
-    void setOverrides(Oscillator* osc, uint8_t midiNote);
+    void updateModulationInitialValue(ParameterAccessor* acc, uint16_t slot);
+    void updateModulationMidiNote(ParameterAccessor* acc, uint16_t slot);
+    void updateGain();
 
 };  
 

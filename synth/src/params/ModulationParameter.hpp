@@ -18,6 +18,7 @@
 #ifndef __MODULATION_PARAMETER_HPP_
 #define __MODULATION_PARAMETER_HPP_
 
+#include "containers/Mask.hpp"
 #include <array>
 #include <bitset>
 
@@ -40,10 +41,17 @@ enum class ModulationParameter : int {
 
 constexpr int N_MODULATION_PARAMETERS = static_cast<int>(ModulationParameter::N_PARAMETERS);
 
-struct ModulationData {
+class ModulationData {
+private:
     std::array<double, N_MODULATION_PARAMETERS> data ;
-    std::bitset<N_MODULATION_PARAMETERS> inUse ;
+    Mask<N_MODULATION_PARAMETERS> inUse ;
 
+public:
+    template <typename F>
+    void forEach(F&& fn) const {
+        inUse.forEach(fn);
+    }
+    
     bool has(ModulationParameter p) const {
         return inUse.test(static_cast<size_t>(p));
     }
@@ -57,8 +65,8 @@ struct ModulationData {
         return data[static_cast<size_t>(p)] ;
     }
 
-    bool isEmpty() const {
-        return inUse.any() ;
+    size_t count() const {
+        return inUse.count();
     }
 };
 

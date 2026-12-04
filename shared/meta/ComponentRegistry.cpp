@@ -76,7 +76,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "Midi Filter",
                 .type = ComponentType::MidiFilter,
-                .collection = CollectionDescriptor::Independent(ParameterType::MIDI_VALUE),
+                .collection = CollectionDescriptor::Independent(ParameterType::MIDI),
                 .numMidiInputs = 1,
                 .numMidiOutputs = 1,
                 .canModulate = false
@@ -101,10 +101,10 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::Sequencer,
                 .controllableParameters = {ParameterType::STATUS, ParameterType::BPM, ParameterType::DURATION},
                 .collection = CollectionDescriptor::Synchronized({
-                    ParameterType::MIDI_VALUE, 
+                    ParameterType::MIDI, 
                     ParameterType::VELOCITY, 
-                    ParameterType::START_POSITION, 
-                    ParameterType::DURATION 
+                    ParameterType::START, 
+                    ParameterType::END 
                 }),
                 .numMidiOutputs = 1,
             }

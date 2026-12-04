@@ -17,8 +17,6 @@
 
 #include "api/StreamingApiHandler.hpp"
 #include "config/Config.hpp"
-#include "api/StreamingContext.hpp"
-#include "core/ComponentManager.hpp"
 #include "core/Engine.hpp"
 
 #include <cstring>
@@ -39,7 +37,6 @@ StreamingApiHandler::StreamingApiHandler():
 #endif
 {}
 
-
 void StreamingApiHandler::start(){
     initSocket();
 
@@ -47,15 +44,6 @@ void StreamingApiHandler::start(){
         "Streaming API started, sending UDP to 127.0.0.1:{} (fd={})",
         ntohs(destAddr_.sin_port), udpSocket_
     );
-    
-    while (!Engine::stop_flag){
-        StreamingApiHandler::instance()->processContexts();
-        std::this_thread::sleep_for(std::chrono::milliseconds(30));
-    }
-    
-    StreamingApiHandler::instance()->stop();
-    SPDLOG_INFO("Stream thread stopping");
-
 }
 
 void StreamingApiHandler::stop(){
@@ -110,37 +98,20 @@ void StreamingApiHandler::closeSocket(){
 #endif
 }
 
-void StreamingApiHandler::processContexts(){
-    auto ids = ComponentManager::instance()->getAudioProbeIds();
-
-    for ( const auto& id : ids ){
-        AudioProbe* a = ComponentManager::instance()->getAudioProbe(id);
-        if ( !a ) continue ;
-        StreamingContext* ctx = a->getStreamingContext();
-        if ( !ctx ) continue ;
-
-        size_t count = ctx->buffer.pop(ctx->scratch.data(), ctx->scratch.size());
-        if ( count > 0 ){
-            ctx->processFunc(ctx->scratch.data(), count, id);
-        }
-    }
-}
-
-void StreamingApiHandler::send(DataApiHeader header, const float* data, const size_t size){
+void StreamingApiHandler::onResult(DataApiHeader header, std::span<const float> data){
     static const size_t headerSize = sizeof(DataApiHeader);
-    static_assert(headerSize == 16, "DataApiHeader size changed -- check for padding before memcpy");
+    static_assert(headerSize == 24, "DataApiHeader size changed -- check for padding before memcpy");
 
-    if ( udpSocket_ == INVALID_SOCKET ){
-        return ;
-    }
+    if ( udpSocket_ == INVALID_SOCKET ) return ;
 
-    header.size = static_cast<uint64_t>(size * sizeof(float));
+    header.size = static_cast<uint64_t>(data.size() * sizeof(float));
 
     // send header, then data as float
     std::vector<uint8_t> packet(headerSize + header.size);
     std::memcpy(packet.data(), &header, headerSize);
+
     if ( header.size > 0 ){
-        std::memcpy(packet.data() + headerSize, data, header.size);
+        std::memcpy(packet.data() + headerSize, data.data(), header.size);
     }
     
     sendto(udpSocket_, packet.data(), packet.size(), 0,

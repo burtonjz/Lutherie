@@ -38,7 +38,9 @@ AudioIO::AudioIO(
     accessor_(inputView_, outputWrite_, bufferSize_, sampleRate_),
     inputEdges_(numInputs_),
     outputEdges_(numOutputs_)
-{}
+{
+    processor_.io_ = this ;
+}
 
 void AudioIO::prepare(AudioContext audio){
     sampleRate_ = audio.sampleRate ;
@@ -122,11 +124,11 @@ size_t AudioIO::numOutputs() const {
     return numOutputs_ ;
 }
 
-double AudioIO::getCurrentSample(size_t channel) const {
+double AudioIO::currentSample(size_t channel) const {
     return output_[channel][currentFrame_];
 }
 
-double AudioIO::getLastSample(size_t channel) const {
+double AudioIO::lastSample(size_t channel) const {
     size_t last = currentFrame_ == 0
         ? bufferSize_ - 1
         : currentFrame_ - 1 ;
@@ -138,10 +140,10 @@ BufferRead AudioIO::output(size_t channel) const {
     return outputView_[channel];
 }
 
-const AudioConnectionSet& AudioIO::getInputEdges(size_t channel) const {
+const AudioConnectionSet& AudioIO::inputEdges(size_t channel) const {
     return inputEdges_[channel];
 }
-const AudioConnectionSet& AudioIO::getOutputEdges(size_t channel) const {
+const AudioConnectionSet& AudioIO::outputEdges(size_t channel) const {
     return outputEdges_[channel];
 }
 
@@ -163,7 +165,7 @@ void AudioIO::aggregateInputFrame(){
     for ( size_t ch = 0; ch < numInputs_; ++ch ){
         double& out = output_[ch][currentFrame_];
         for ( const auto& edge : inputEdges_[ch] ){
-            out += edge.audio->getLastSample(edge.channel);
+            out += edge.audio->lastSample(edge.channel);
         }
     } 
 }
@@ -171,7 +173,7 @@ void AudioIO::aggregateInputFrame(){
 void AudioIO::notifyObservers() const {
     for ( size_t ch = 0; ch < numOutputs_; ++ch ){
         for ( auto& obs : observers_[ch] ){
-            obs->onData(outputView_[ch]);
+            obs->onData(ch, outputView_[ch]);
         }
     }
 }

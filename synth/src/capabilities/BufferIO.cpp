@@ -17,11 +17,12 @@
 
 #include "capabilities/BufferIO.hpp"
 #include "interfaces/BufferRW.hpp"
+#include "interfaces/BufferProcessor.hpp"
 #include "routing/BufferConnection.hpp"
 #include "status/BufferStatus.hpp"
 #include <spdlog/spdlog.h>
 
-BufferIO::BufferIO(BufferProcessor* processor, size_t inputs, size_t outputs):
+BufferIO::BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs):
     processor_(processor),
     numInputs_(inputs),
     numOutputs_(outputs),
@@ -32,19 +33,13 @@ BufferIO::BufferIO(BufferProcessor* processor, size_t inputs, size_t outputs):
     inputEdges_(inputs),
     outputEdges_(outputs),
     sampleRate_(0)
-{}
-
-BufferIO::BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs):
-    BufferIO(&processor, inputs, outputs)
-{}
-
-BufferIO::BufferIO(size_t inputs):
-    BufferIO(nullptr, inputs, 0)
-{}
+{
+    processor_.io_ = this ;
+}
 
 void BufferIO::prepare(AudioContext audio){
     sampleRate_ = audio.sampleRate ;
-    if ( processor_ ) processor_->onPrepare(audio);
+    processor_.onPrepare(audio);
 }
 
 void BufferIO::addInputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel){
@@ -65,35 +60,36 @@ void BufferIO::removeOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toCha
     outputEdges_.at(toChannel).erase({edge, edgeChannel});
 }
 
-void BufferIO::addObserver(BufferObserver* obs){
+void BufferIO::addObserver(BufferObserver* obs, size_t ch){
     if ( !obs ){
         SPDLOG_ERROR("cannot add nullptr obs.");
         return ;
     }
-    auto it = std::find(observers_.begin(), observers_.end(), obs);
-    if ( it != observers_.end() ){
+    auto& observers = observers_[ch];
+
+    auto it = std::find(observers.begin(), observers.end(), obs);
+    if ( it != observers.end() ){
         SPDLOG_ERROR("obs already added.");
         return ;
     }
-    observers_.push_back(obs);
+    observers.push_back(obs);
+    obs->buffers_.insert({.buffer=this, .channel=ch});
 }
 
-void BufferIO::removeObserver(BufferObserver* obs){
+void BufferIO::removeObserver(BufferObserver* obs, size_t ch){
     if ( !obs ){
         SPDLOG_ERROR("cannot remove nullptr obs.");
         return ;
     }
-    auto it = std::find(observers_.begin(), observers_.end(), obs);
-    if ( it == observers_.end() ){
+    auto& observers = observers_[ch];
+
+    auto it = std::find(observers.begin(), observers.end(), obs);
+    if ( it == observers.end() ){
         SPDLOG_ERROR("obs not currently added. Nothing to do.");
         return ;
     }
-    observers_.erase(it);
-}
-
-void BufferIO::bindObserver(BufferObserver* obs){
-    if ( !obs ) return ;
-    obs->bind(this);
+    observers.erase(it);
+    obs->buffers_.erase({.buffer=this, .channel=ch});
 }
 
 size_t BufferIO::numInputs() const {
@@ -106,7 +102,7 @@ size_t BufferIO::numOutputs() const {
 
 FileStatus BufferIO::exportBuffer(std::string savePath){
     int saveFormat ;
-    if ( savePath.ends_with(".wav") ) saveFormat = SF_FORMAT_WAV | SF_FORMAT_DOUBLE ;
+    if      ( savePath.ends_with(".wav") ) saveFormat = SF_FORMAT_WAV | SF_FORMAT_DOUBLE ;
     else if ( savePath.ends_with(".mp3") ) saveFormat = SF_FORMAT_MPEG | SF_FORMAT_MPEG_LAYER_III ;
     else if ( savePath.ends_with(".aiff") ) saveFormat = SF_FORMAT_AIFF | SF_FORMAT_DOUBLE ;
     else {
@@ -180,19 +176,16 @@ BufferResize BufferIO::outputResize(size_t channel){
 
 void BufferIO::process(Event e, size_t changedInput){
     rebuildInputViews(changedInput);
-    notifyObservers(e, changedInput);
-    if ( !processor_ ) return ;
 
-    BufferAccessor accessor(*this, changedInput);
     switch (e){
     case Event::Connected:
-        processor_->onInputConnected(accessor);
+        processor_.onInputConnected(changedInput);
         break ;
     case Event::Disconnected:
-        processor_->onInputDisconnected(accessor);
+        processor_.onInputDisconnected(changedInput);
         break ;
     case Event::Updated:
-        processor_->onInputUpdated(accessor);
+        processor_.onInputUpdated(changedInput);
         break ;
     }
 
@@ -200,27 +193,19 @@ void BufferIO::process(Event e, size_t changedInput){
 }
 
 void BufferIO::notifyObservers(Event e, size_t changedInput) const {
-    for ( const auto& obs : observers_ ){
+    for ( const auto& obs : observers_[changedInput] ){
         switch (e){
         case Event::Connected:
-            obs->onInputConnected(changedInput);
+            obs->onBufferConnected();
             break ;
         case Event::Disconnected:
-            obs->onInputDisconnected(changedInput);
+            obs->onBufferDisconnected();
             break ;
         case Event::Updated:
-            obs->onInputUpdated(changedInput);
+            obs->onBufferUpdated();
             break ;
         }
     }
-}
-
-void BufferIO::trigger(){
-    if ( !processor_ ) return ;
-
-    BufferAccessor accessor(*this, 0);
-    processor_->onTrigger(accessor);
-    publishOutputs();
 }
 
 void BufferIO::publishOutputs(){
@@ -233,14 +218,6 @@ void BufferIO::publishOutputs(){
 
 void BufferIO::notifyDownstream(){
     for ( size_t ch = 0; ch < numOutputs_; ++ch ){
-        const bool ready = status_.at(ch) == BufferStatus::Ready ;
-
-        if ( ready ){
-            for ( auto& obs : observers_ ){
-                obs->onOutputChannelReady(ch);
-            }
-        }
-        
         for ( const auto& conn : outputEdges_.at(ch) ){
             conn.buffer->process(Event::Updated, ch);
         }

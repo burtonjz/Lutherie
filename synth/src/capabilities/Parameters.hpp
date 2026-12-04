@@ -30,6 +30,7 @@
 #include "types/ParameterType.hpp"
 #include "types/ParameterConfig.hpp"
 #include "status/ParamStatus.hpp"
+#include <set>
 #include <stdexcept>
 
 // forward declarations
@@ -60,7 +61,7 @@ private:
     // definition masks
     Mask<ParameterType::count> active_ ; // in use
     Mask<ParameterType::count> single_ ; // standalone parameter
-    Mask<ParameterType::count> structured_ ; // part of a collection
+    Mask<ParameterType::count> structured_ ; // part of a collection/poolGroup
     Mask<ParameterType::count> modulatable_ ; // capable of modulation
 
     ParameterObserver* observer_ ;
@@ -78,28 +79,44 @@ public:
     
     void freezeParameterCreation(); 
 
-    void addPooledParameter(
+    // single column with pool
+    PooledSlotBank& addPooledParameter(
         ParameterConfig cfg,
         SlotManager& manager,
         size_t capacity,
         const ModulationSource* modulator = nullptr,
         ModulationData modData = {}
     );
+    PooledSlotBank& addPooledParameter(
+        ParameterType typ,
+        SlotManager& manager,
+        size_t capacity
+    );
 
+    // single slot parameter
     void addUnitParameter(
         ParameterConfig cfg, 
         const ModulationSource* modulator = nullptr,
         ModulationData modData = {}
     );
-
     void addUnitParameter(ParameterType p);
+     
+    // multi-column parameter pool
+    PooledSlotBank& addPooledGroup(
+        std::set<ParameterConfig> configs,
+        PooledBankConfig bankCfg
+    );
+    PooledSlotBank& addPooledGroup(
+        std::initializer_list<ParameterType> params,
+        PooledBankConfig bankCfg
+    );
 
+    // parameter collection
     void addCollection(
         CollectionDescriptor descriptor,
         std::vector<ParameterConfig> configs,
         OrderedBankConfig bankCfg
     );
-
     void addCollection(
         CollectionDescriptor descriptor
     );

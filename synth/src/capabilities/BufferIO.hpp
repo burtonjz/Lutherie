@@ -31,14 +31,13 @@
 #include "routing/BufferConnection.hpp"
 
 class BufferIO : 
-    public Capability,
-    public BufferTrigger
+    public Capability
 {
 private:
     enum class Event { Connected, Disconnected, Updated};
 
-    BufferProcessor* processor_ ;
-    std::vector<BufferObserver*> observers_ ;
+    BufferProcessor& processor_ ;
+    std::vector<std::vector<BufferObserver*>> observers_ ;
 
     size_t numInputs_ ;
     size_t numOutputs_ ;
@@ -55,14 +54,10 @@ private:
 
     double sampleRate_ ;
 
-    BufferIO(BufferProcessor* processor, size_t inputs, size_t outputs);
 
 public:
     // constructor for standard object. processor as reference to force valid
     BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs);
-
-    // constructor for special-case input-only BufferIO
-    BufferIO(size_t inputs);
 
     void prepare(AudioContext audio);
 
@@ -75,19 +70,16 @@ public:
     void addOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
     void removeOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
 
-    void addObserver(BufferObserver* obs);
-    void removeObserver(BufferObserver* obs);
-    void bindObserver(BufferObserver* obs);
+    void addObserver(BufferObserver* obs, size_t ch);
+    void removeObserver(BufferObserver* obs, size_t ch);
 
     size_t numInputs() const ;
     size_t numOutputs() const ;
 
     FileStatus exportBuffer(std::string savePath);
 
-    void trigger() override ;
-
 private:
-    friend class BufferAccessor ;
+    friend class BufferProcessor ;
     friend class BufferObserver ;
 
     // start friend methods

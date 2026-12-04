@@ -71,13 +71,13 @@ public:
     size_t numInputs() const ;
     size_t numOutputs() const ;
 
-    double getCurrentSample(size_t channel) const ;
-    double getLastSample(size_t channel) const ;
+    double currentSample(size_t channel) const ;
+    double lastSample(size_t channel) const ;
 
     BufferRead output(size_t channel) const ;
 
-    const AudioConnectionSet& getInputEdges(size_t channel) const ;
-    const AudioConnectionSet& getOutputEdges(size_t channel) const ;
+    const AudioConnectionSet& inputEdges(size_t channel) const ;
+    const AudioConnectionSet& outputEdges(size_t channel) const ;
 
     void processFrame();
     void tick();

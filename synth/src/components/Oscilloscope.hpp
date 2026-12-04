@@ -18,33 +18,38 @@
 #ifndef OSCILLOSCOPE_COMPONENT_HPP_
 #define OSCILLOSCOPE_COMPONENT_HPP_
 
-#include "core/AudioProbe.hpp"
+#include "core/Node.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/AudioAnalyzer.hpp"
 #include "configs/OscilloscopeConfig.hpp"
 
-class Oscilloscope : public AudioProbe {
+class Oscilloscope : 
+    public Node,
+    public ComponentInfo,
+    public AudioAnalyzer
+{
 private:
-    std::vector<double> captureBuffer_ ;
-    size_t bufferPosition_ ;
     double sampleRate_ ;
-    size_t windowSize_ ;             // samples to display
     size_t searchRegion_ ;           // samples to scan for trigger
-    size_t captureSize_ ;            // window + search
     double hysteresisRatio_ ;        // fraction of signal range (to ignore false triggers)
     double silenceThreshold_ ;       // min peak-to-peak to attempt trigger
     
-    std::unordered_map<ComponentId, std::vector<float>> prevWindow_ ;
-    std::unordered_map<ComponentId, double> lastTriggerPos_ ;
+    std::vector<std::vector<float>> prevWindow_ ;
 
 public:
-    Oscilloscope(ComponentId, OscilloscopeConfig cfg);
+    Oscilloscope(int, OscilloscopeConfig cfg);
     ~Oscilloscope() = default ;
+
+    Oscilloscope(const Oscilloscope&) = delete ;
+    Oscilloscope& operator=(const Oscilloscope&) = delete ;
+    Oscilloscope(Oscilloscope&&) = delete ;
+    Oscilloscope& operator=(Oscilloscope&&) = delete ;
     
-    void process(const double* data, size_t size, ComponentId id) override ;
-    void onInputConnect() override ;
-    void onInputDisconnect() override ;
+    void onPrepare(AudioContext ctx) override ;
+    size_t analyze(size_t ch, std::span<const float> input, std::span<float> output) override ;
 
 private:
-    std::vector<float> extractWindow(double triggerInterp);
+    std::vector<float> extractWindow(std::span<const float> input, double triggerInterp);
     double normalizedCrossCorrelation(const std::vector<float>& a, const std::vector<float>& b);
 
 };

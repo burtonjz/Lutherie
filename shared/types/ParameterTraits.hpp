@@ -29,39 +29,39 @@
 #include <variant>
 
 #define PARAMETER_TYPE_LIST \
-    X(SCALAR) \
-    X(DELAY) \
-    X(DEPTH) \
     X(STATUS) \
+    X(LOOP) \
+    X(RECORD) \
     X(WAVEFORM) \
+    X(FILTER_TYPE) \
+    X(TRIGGER) \
+    X(SCALE_NOTE) \
+    X(SCALE_TYPE) \
+    X(SCALAR) \
     X(FREQUENCY) \
     X(AMPLITUDE) \
-    X(GAIN) \
     X(PHASE) \
-    X(PAN) \
+    X(GAIN) \
+    X(DELAY) \
+    X(BANDWIDTH) \
+    X(SHELF) \
+    X(Q_FACTOR) \
     X(DETUNE) \
+    X(PAN) \
     X(ATTACK) \
     X(DECAY) \
     X(SUSTAIN) \
     X(RELEASE) \
-    X(FILTER_TYPE) \
-    X(CUTOFF) \
-    X(BANDWIDTH) \
-    X(SHELF) \
-    X(Q_FACTOR) \
     X(BPM) \
-    X(MIDI_VALUE) \
-    X(VELOCITY) \
-    X(START_POSITION) \
-    X(DURATION) \
-    X(SCALE_NOTE) \
-    X(SCALE_TYPE) \
-    X(TRIGGER) \
-    X(SAMPLE) \
-    X(LOOP) \
     X(PLAYBACK_RATE) \
-    X(RECORD) 
-
+    X(SAMPLE) \
+    X(MIDI) \
+    X(VELOCITY) \
+    X(START) \
+    X(DURATION) \
+    X(END) \
+    X(DEPTH) 
+    
 namespace _parameter_detail {
     enum class Type : uint8_t {
         #define X(NAME) NAME,
@@ -70,7 +70,6 @@ namespace _parameter_detail {
         N_PARAMETER_TYPES
     };
 };
-
 
 /*
 ====================VARIANT PARAMETER VALUE======================
@@ -663,39 +662,6 @@ template <> struct ParameterTraits<_parameter_detail::Type::FILTER_TYPE>{
     };
 };
 
-template <> struct ParameterTraits<_parameter_detail::Type::CUTOFF>{
-    static constexpr _parameter_detail::Type type = _parameter_detail::Type::CUTOFF ;
-    using ValueType = float ;
-
-    static constexpr std::string_view name = "cutoff" ;
-    struct Supports {
-        static constexpr bool rangeUpdate = true ;
-        static constexpr bool modulatable = true ;
-        static constexpr size_t maxSlots  = 255 ;
-    };
-
-    struct Defaults {
-        static constexpr ValueType value   = 20000.0f ;
-        static constexpr ValueType minimum = 0.0f ;
-        static constexpr ValueType maximum = 30000.0f ;
-
-        static constexpr std::array<std::pair<ModulatorRange,ModulationStrategy>, 3> modulationStrategy = {{
-            {ModulatorRange::UNIPOLAR, ModulationStrategy::EXPONENTIAL},
-            {ModulatorRange::BIPOLAR, ModulationStrategy::EXPONENTIAL},
-            {ModulatorRange::UNKNOWN, ModulationStrategy::EXPONENTIAL},
-        }};
-    };
-
-    struct Limits {
-        static constexpr ValueType minimum = 0.0f ;
-        static constexpr ValueType maximum = 30000.0f ;
-    };
-
-    struct UI {
-        static constexpr size_t precision = 0 ;
-    };
-};
-
 template <> struct ParameterTraits<_parameter_detail::Type::BANDWIDTH>{
     static constexpr _parameter_detail::Type type = _parameter_detail::Type::BANDWIDTH ;
     using ValueType = float ;
@@ -828,8 +794,8 @@ template <> struct ParameterTraits<_parameter_detail::Type::BPM>{
     };
 };
 
-template <> struct ParameterTraits<_parameter_detail::Type::MIDI_VALUE>{
-    static constexpr _parameter_detail::Type type = _parameter_detail::Type::MIDI_VALUE ;
+template <> struct ParameterTraits<_parameter_detail::Type::MIDI>{
+    static constexpr _parameter_detail::Type type = _parameter_detail::Type::MIDI ;
     using ValueType = uint8_t ;
 
     static constexpr std::string_view name = "midi value" ;
@@ -894,8 +860,8 @@ template <> struct ParameterTraits<_parameter_detail::Type::VELOCITY>{
     };
 };
 
-template <> struct ParameterTraits<_parameter_detail::Type::START_POSITION>{
-    static constexpr _parameter_detail::Type type = _parameter_detail::Type::START_POSITION ;
+template <> struct ParameterTraits<_parameter_detail::Type::START>{
+    static constexpr _parameter_detail::Type type = _parameter_detail::Type::START ;
     using ValueType = float ;
 
     static constexpr std::string_view name = "start" ;
@@ -940,6 +906,39 @@ template <> struct ParameterTraits<_parameter_detail::Type::DURATION>{
 
     struct Defaults {
         static constexpr ValueType value   = 1.0f ;
+        static constexpr ValueType minimum = 0.0f ;
+        static constexpr ValueType maximum = 64.0f ;
+
+        static constexpr std::array<std::pair<ModulatorRange,ModulationStrategy>, 3> modulationStrategy = {{
+            {ModulatorRange::UNIPOLAR, ModulationStrategy::NONE},
+            {ModulatorRange::BIPOLAR, ModulationStrategy::NONE},
+            {ModulatorRange::UNKNOWN, ModulationStrategy::NONE},
+        }};
+    };
+
+    struct Limits {
+        static constexpr ValueType minimum = 0.0f ;
+        static constexpr ValueType maximum = 64.0f ;
+    };
+
+    struct UI {
+        static constexpr size_t precision = 0 ;
+    };
+};
+
+template <> struct ParameterTraits<_parameter_detail::Type::END>{
+    static constexpr _parameter_detail::Type type = _parameter_detail::Type::END ;
+    using ValueType = float ;
+
+    static constexpr std::string_view name = "end" ;
+    struct Supports {
+        static constexpr bool rangeUpdate = false ;
+        static constexpr bool modulatable = true ;
+        static constexpr size_t maxSlots  = 255 ;
+    };
+
+    struct Defaults {
+        static constexpr ValueType value   = 0.0f ;
         static constexpr ValueType minimum = 0.0f ;
         static constexpr ValueType maximum = 64.0f ;
 

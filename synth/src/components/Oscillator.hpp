@@ -18,49 +18,45 @@
 #ifndef __MODULE_OSCILLATOR_HPP_
 #define __MODULE_OSCILLATOR_HPP_
 
-#include "core/AudioSignalComponent.hpp"
-#include "core/ModulatorComponent.hpp"
+#include "core/Node.hpp"
+#include "dsp/WavetableOscillator.hpp"
+#include "interfaces/AudioProcessor.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/ModulationSource.hpp"
+#include "interfaces/ParameterAccessor.hpp"
 #include "configs/OscillatorConfig.hpp"
-#include "types/Waveform.hpp"
-#include <random>
 
-class Oscillator : public AudioSignalComponent, public ModulatorComponent {
+class Oscillator : 
+    public Node,
+    public ComponentInfo,
+    public AudioProcessor,
+    public ModulationSource
+{
+
 private:
-    double phase_ ;
-    double increment_ ;
-    // for noise
-    std::mt19937 generator_ ;
-    std::uniform_int_distribution<size_t> distribution_ ;
-
+    WavetableOscillator osc_ ;
+    size_t sampleRate_ ;
     
+    SlotAccessor<ParameterType::WAVEFORM> waveform_ ;
+    SlotAccessor<ParameterType::FREQUENCY> frequency_ ;
+    SlotAccessor<ParameterType::PHASE> phase_ ;
+    SlotAccessor<ParameterType::AMPLITUDE> amplitude_ ;
+    
+
 public:
-    /**
-        * @brief Construct a new Oscillator module
-        * 
-        */
-    Oscillator(ComponentId id, OscillatorConfig cfg);
+    Oscillator(int id, OscillatorConfig cfg);
 
-    /**
-        * @brief Construct a child oscillator module
-        * 
-    */
-    Oscillator(ParameterMap& map, double frequency);
+    Oscillator(const Oscillator&) = delete ;
+    Oscillator& operator=(const Oscillator&) = delete ;
+    Oscillator(Oscillator&&) = delete ;
+    Oscillator& operator=(Oscillator&&) = delete ;
 
-    // overrides
-    bool isGenerative() const override ;
-    void calculateSample() override ; 
-    double modulate([[maybe_unused]] double value, [[maybe_unused]] ModulationData* mdat ) const override ;
-    ModulatorRange getModulatorRange() const override { return ModulatorRange::BIPOLAR ; }
+    // AUDIO PROCESSOR
+    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void onPrepare(AudioContext ctx) override ;
 
-    void tick() override ;
-    void reset();
-    
-    // getters/setters
-    void addReferenceParameters(ParameterMap& map);
-    void setWaveform(Waveform wave);
-    void setFrequency(double freq);
-    void setAmplitude(double amp);
-    
+    // MODULATION SOURCE
+    double modulate(double value, ModulationData* mdat ) const override ;
 };
 
 #endif // __MODULE_OSCILLATOR_HPP_

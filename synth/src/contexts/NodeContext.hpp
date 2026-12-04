@@ -23,7 +23,6 @@
 struct NodeContext {
     NodeType type ;
     int id ;
-    size_t channel ;
 };
 
 #endif // NODE_CONTEXT_HPP_

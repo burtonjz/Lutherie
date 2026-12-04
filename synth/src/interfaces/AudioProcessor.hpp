@@ -55,11 +55,18 @@ private:
     double sampleRate_ ;
 };
 
-struct AudioProcessor {
+class AudioProcessor {
+public:
     virtual void processFrame(const AudioAccessor& accessor, size_t frame) noexcept = 0 ;
     virtual void onPrepare(AudioContext){}
-    virtual void onTick(size_t /*newFrame*/){}
+    virtual void onTick(size_t /*nextFrame*/){}
     virtual ~AudioProcessor() = default ;
+
+    double currentSample(size_t channel = 0) const ;
+    
+private:
+    friend class AudioIO ;
+    AudioIO* io_ ;
 };
 
 #endif // AUDIO_PROCESSOR_HPP_

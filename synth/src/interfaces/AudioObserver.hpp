@@ -23,7 +23,7 @@
 class AudioObserver {
 public:
     virtual ~AudioObserver() = default ;
-    virtual void onData(std::span<const double> data) noexcept = 0 ;
+    virtual void onData(size_t ch, std::span<const double> data) noexcept = 0 ;
 };
 
 #endif // AUDIO_OBSERVER_HPP_

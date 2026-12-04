@@ -20,7 +20,7 @@ MidiFilter::MidiFilter(int id, [[maybe_unused]] MidiFilterConfig cfg):
         .collection.value();
 
     params.addCollection(col);
-    params.bindParameter(midiValue_, ParameterType::MIDI_VALUE);
+    params.bindParameter(midiValue_, ParameterType::MIDI);
 }
 
 void MidiFilter::handleKeyPressed(MidiNote note, size_t ch){    
@@ -33,7 +33,7 @@ void MidiFilter::handleKeyReleased(MidiNote note, size_t ch){
 
 bool MidiFilter::passNote(uint8_t midi) const {
     for ( size_t i = 0 ; i < midiValue_.slotCount(); ++i ){
-        if ( midiValue_.slotValue<ParameterType::MIDI_VALUE>(i) == midi ){
+        if ( midiValue_.slotValue<ParameterType::MIDI>(i) == midi ){
             return true ;
         } 
     }

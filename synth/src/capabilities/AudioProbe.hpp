@@ -22,6 +22,7 @@
 #include "interfaces/AudioAnalyzer.hpp"
 #include "capabilities/Capability.hpp"
 #include "interfaces/DataSink.hpp"
+#include "containers/CaptureBuffer.hpp"
 #include "containers/LockFreeRingBuffer.hpp"
 #include "contexts/NodeContext.hpp"
 
@@ -31,23 +32,25 @@ private:
     AudioAnalyzer& analyzer_ ;
     DataSink& sink_ ;
 
-    LockFreeRingBuffer<float> buffer_ ;
-    std::vector<float> scratch_ ;
-    std::vector<float> result_ ;
+    size_t numInputs_ ;
 
-    bool collecting_ = false ;
+    // per input channel
+    std::vector<std::unique_ptr<LockFreeRingBuffer<float>>> buffer_ ;
+    std::vector<std::vector<float>> captureStorage_;
+    std::vector<CaptureBuffer> capture_;
+    std::vector<std::vector<float>> scratch_ ;
+    std::vector<std::vector<float>> result_ ;
 
 public:
     explicit AudioProbe(
         NodeContext node,
-        AudioAnalyzer& analyzer, DataSink& sink, 
-        size_t bufferSize, size_t scratchSize
+        AudioAnalyzer& analyzer, 
+        DataSink& sink,
+        size_t numInputs, 
+        size_t bufferSize
     );
 
-    bool collecting() const ;
-    void setCollecting(bool c);
-
-    void onData(std::span<const double> data) noexcept override ;
+    void onData(size_t ch, std::span<const double> data) noexcept override ;
 
 private:
     void processLoop();

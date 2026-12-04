@@ -22,37 +22,53 @@
 #include "interfaces/BufferRW.hpp"
 #include "status/BufferStatus.hpp"
 
-struct BufferProcessor {
-    virtual void process(BufferAccessor& accessor) = 0 ;
+class BufferProcessor {
+public:
+    /* 
+    process can be called from BufferIO (on a notifyDownstream event)
+    it is expected that a processor sets the BufferStatus in this function.
 
-    virtual void onInputUpdated(BufferAccessor& accessor){
-        return process(accessor);
+    process can also be called directly (e.g., a source buffer)
+    in this case, the caller should also call publishOutputs itself
+    if it wants to inform downstream objects.
+    */
+    virtual void processBuffer() = 0 ;
+
+    virtual void onInputUpdated(size_t /*ch*/){
+        return processBuffer();
     }
 
-    virtual void onInputConnected(BufferAccessor& accessor){
-        return process(accessor);
+    virtual void onInputConnected(size_t /*ch*/){
+        return processBuffer();
     }
 
-    virtual void onInputDisconnected(BufferAccessor& accessor){
-        return process(accessor);
-    }
-
-    // buffer trigger response
-    virtual void onTrigger(BufferAccessor& accessor){
-        return process(accessor);
+    virtual void onInputDisconnected(size_t /*ch*/){
+        return processBuffer();
     }
 
     virtual void onPrepare(AudioContext){}
     
+    size_t numInputs() const ;
+    size_t numOutputs() const ;
+
+    std::span<const BufferRead> bufferInputs(size_t channel) const ;
+    BufferResize bufferOutput(size_t channel) const ;
+
+    
+    void setBufferStatus(size_t channel, BufferStatus s);
+    void setAllBufferStatus(BufferStatus s);
+
+
+    void publishOutputs();
+
     virtual ~BufferProcessor() = default ;
+
+private:
+    friend class BufferIO ;
+    BufferIO* io_ ;
+ 
 };
 
 
-// if your BufferProcessor needs to arbitrarily receive an accessor
-class BufferTrigger {
-public:
-    virtual void trigger() = 0 ;
-    virtual ~BufferTrigger() = default ;
-};
 
 #endif // BUFFER_PROCESSOR_HPP_

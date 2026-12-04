@@ -19,6 +19,7 @@
 #define NODE_HPP_
 
 #include "capabilities/Capability.hpp"
+#include "contexts/NodeContext.hpp"
 #include "types/NodeType.hpp"
 #include "types/ParameterType.hpp"
 #include "interfaces/ParameterAccessor.hpp"
@@ -45,6 +46,7 @@ public:
 
     int id() const ;
     NodeType type() const ;
+    NodeContext nodeContext() const ;
     Capability::Flags capabilities() const ;
 
     template<Capability::Flags Flag> 
@@ -81,6 +83,10 @@ protected:
         return SlotAccessor<typ>() ;
     }
 
+    template<ParameterType::Value typ, size_t size>
+    std::array<SlotAccessor<typ>, size> createSlotArray(){
+        return {};
+    }
 
 };
 

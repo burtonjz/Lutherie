@@ -108,8 +108,8 @@ size_t SlotBank::adopt(ParameterDefinition& d, Column col){
 }
 
 std::span<const std::unique_ptr<ParameterSlotBase>> 
-    SlotBank::column(size_t c) const {
-        return columns_[c] ;
+SlotBank::column(size_t c) const {
+    return columns_[c] ;
 }
 
 OrderedSlotBank::OrderedSlotBank(OrderedBankConfig cfg):

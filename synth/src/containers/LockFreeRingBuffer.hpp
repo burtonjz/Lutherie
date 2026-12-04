@@ -94,6 +94,12 @@ public:
         return n ;
     }
 
+    size_t available() const {
+        size_t r = readPos_.load(std::memory_order_relaxed);
+        size_t w = writePos_.load(std::memory_order_acquire);
+        return w - r ;
+    }
+
 private:
     LockFreeRingBuffer(size_t cap, int):
         buffer_(cap), 

@@ -31,6 +31,10 @@ enum class NoteStatus {
 };
 
 class MidiNote {
+public:    
+    static constexpr uint8_t COUNT = 128 ;
+    static constexpr uint8_t INVALID = 255 ;
+
 private:
     uint8_t channel_ ;
     uint8_t note_ ;
@@ -38,11 +42,9 @@ private:
     NoteStatus status_ ;
     float time_ = 0.0f ; 
 
-    static std::array<double, 128> frequencies_ ;
+    static std::array<double, COUNT> frequencies_ ;
 
 public:
-    static constexpr uint8_t INVALID = 255 ;
-
     MidiNote(uint8_t channel, uint8_t note, uint8_t vel, NoteStatus st);
     MidiNote();
 

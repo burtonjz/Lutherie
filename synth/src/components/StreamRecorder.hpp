@@ -18,16 +18,40 @@
 #ifndef STREAM_RECORDER_HPP_
 #define STREAM_RECORDER_HPP_
 
-#include "core/AudioBufferComponent.hpp"
-#include "core/AudioProbe.hpp"
+#include "core/Node.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/AudioAnalyzer.hpp"
+#include "interfaces/BufferProcessor.hpp"
+#include "interfaces/ParameterObserver.hpp"
+
+#include "interfaces/ParameterAccessor.hpp"
 #include "configs/StreamRecorderConfig.hpp"
 
-class StreamRecorder : public AudioBufferComponent, public AudioProbe {
-public:
-    StreamRecorder(ComponentId id, StreamRecorderConfig cfg);
+class StreamRecorder : 
+    public Node,
+    public ComponentInfo,
+    public AudioAnalyzer,
+    public BufferProcessor,
+    public ParameterObserver
+{
+private:    
+    SlotAccessor<ParameterType::RECORD> record_ ;
 
-    void process(const double* data, size_t size, ComponentId id) override ;
-    void onParameterChanged(ParameterType p, bool isCollection = false) override ;
+public:
+    StreamRecorder(int id, StreamRecorderConfig cfg);
+
+    // Audio Analyzer
+    size_t analyze(
+        size_t ch, 
+        std::span<const float> input,
+        std::span<float> output
+    ) override ;
+
+    // Buffer Processor
+    void processBuffer() override ;
+
+    // Parameter Listener
+    void onParameterChanged(ParameterType p, uint16_t slot) override ;
 };
 
 #endif // STREAM_RECORDER_HPP_
