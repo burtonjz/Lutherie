@@ -49,6 +49,7 @@ public:
     
 protected:
     bool push(MidiNote note, size_t ch = 0);
+    void triggerReset();
 
     const MidiNote& note(uint8_t note, size_t ch = 0) const ;
     size_t notesActive(size_t ch = 0) const ;
@@ -56,14 +57,7 @@ protected:
     uint8_t lastNotePressed(size_t ch = 0) const ;
     uint8_t lastNoteReleased(size_t ch = 0) const ;
 
-
 private:
-    // MidiIO is used for
-    // 1. constructing queues (based on number of outputs)
-    // 2. pop queue events
-    // 3. trigger handleKeyReleasing during tick
-    // 4. trigger killNote on reset
-    // 4. view-only reference to midi data
     friend class MidiIO ; 
     MidiIO* io_ ;
 

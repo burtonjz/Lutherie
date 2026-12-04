@@ -54,7 +54,7 @@ public:
     BufferStreamer& operator=(BufferStreamer&&) = delete ;
 
     // BUFFER OBSERVER
-    void onInputUpdated(size_t channel) override ;
+    void onBufferUpdated() override ;
 
     // AUDIO PROCESSOR
     void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;

@@ -49,6 +49,7 @@ public:
     virtual void incrementValueWrap() = 0 ;
     virtual void resetValue() = 0 ;
     virtual void modulate() = 0 ;
+    virtual ModulationData& modulationData() = 0 ;
     virtual void resetModulation() = 0 ;   
 };
 
@@ -174,6 +175,10 @@ public:
                 setModValue(v);
             }
         }
+    }
+
+    ModulationData& modulationData() override {
+        return modData_ ;
     }
  
     void resetModulation() override {

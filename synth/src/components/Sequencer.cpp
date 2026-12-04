@@ -16,117 +16,113 @@
  */
 
 #include "components/Sequencer.hpp"
-#include "types/ComponentType.hpp"
-#include "types/ParameterType.hpp"
-#include "params/ParameterMap.hpp"
-#include "params/ParameterCollection.hpp"
+#include "capabilities/MidiIO.hpp" // IWYU pragma: keep
+#include "capabilities/Parameters.hpp" // IWYU pragma: keep
+#include "meta/ComponentRegistry.hpp"
 
 #include <spdlog/spdlog.h>
 
-Sequencer::Sequencer(ComponentId id, SequencerConfig cfg):
-    BaseComponent(id, ComponentType::Sequencer),
+Sequencer::Sequencer(int id, SequencerConfig):
+    Node(id, NodeType::COMPONENT),
+    ComponentInfo(ComponentType::Sequencer),
+    MidiProcessor(),
+    ParameterObserver(),
+    status_(createSlotAccessor<ParameterType::STATUS>()),
+    bpm_(createSlotAccessor<ParameterType::BPM>()),
+    duration_(createSlotAccessor<ParameterType::DURATION>()),
+    midiValue_(createParameterAccessor()),
+    midiVelocity_(createParameterAccessor()),
+    midiStart_(createParameterAccessor()),
+    midiEnd_(createParameterAccessor()),
     currentTime_(0),
     lastQueriedBeat_(-1),
     lastStatus_(true)
 {
-    parameters_->add<ParameterType::STATUS>(true, false);
-    parameters_->add<ParameterType::BPM>(cfg.bpm, false);
-    parameters_->add<ParameterType::DURATION>(cfg.length, false, 0, cfg.max_length);
+    addCapability<Capability::MidiIO>(*this, 0, 1);
 
-    parameters_->addCollection<ParameterType::MIDI_VALUE>({});
-    parameters_->addCollection<ParameterType::VELOCITY>({});
-    parameters_->addCollection<ParameterType::START_POSITION>({});
-    parameters_->addCollection<ParameterType::DURATION>({});
+    auto& params = addCapability<Capability::Parameters>(this);
 
-    parameters_->getParameter(ParameterType::BPM)->addListener(this);
-    parameters_->getParameter(ParameterType::DURATION)->addListener(this);
+    params.addUnitParameter(ParameterType::STATUS);
+    params.addUnitParameter(ParameterType::BPM);
+    params.addUnitParameter(ParameterType::DURATION);
+
+    params.bindSlot<ParameterType::STATUS>(status_, 0);
+    params.bindSlot<ParameterType::BPM>(bpm_, 0);
+    params.bindSlot<ParameterType::DURATION>(duration_, 0);
+
+    const auto& cd = ComponentRegistry
+        ::getComponentDescriptor(componentType())
+        .getCollection();
+
+    params.addCollection(cd);
+
+    params.bindParameter(midiValue_, ParameterType::MIDI);
+    params.bindParameter(midiVelocity_, ParameterType::VELOCITY);
+    params.bindParameter(midiStart_, ParameterType::START);
+    params.bindParameter(midiEnd_, ParameterType::END);
+
+    params.observe(ParameterType::BPM);
+    params.observe(ParameterType::DURATION);
 }
 
 void Sequencer::onTick(float dt){
-    if ( !parameters_->getParameter<ParameterType::STATUS>()->getValue() ){
+    // handle status resets
+    if ( !status_.value() ){
         if ( lastStatus_ ){
             SPDLOG_DEBUG("Status switched off. Resetting sequencer");
-            reset();
+            triggerReset();
         }
         lastStatus_ = false ;
         return ;
     }
     lastStatus_ = true ;
 
-    int bpm = parameters_->getParameter<ParameterType::BPM>()->getValue() ;
-    float maxBeats = parameters_->getParameter<ParameterType::DURATION>()->getValue();
+    int bpm = bpm_.modulatedValue();
+    float maxBeats = duration_.value();
+    
+    // Tick
+    currentTime_ += dt ;
     float currentBeat = std::fmod((currentTime_ * bpm ) / 60.0f , maxBeats);
 
-    // how many beats have passed since last query?
-    float beatsSinceLastQuery ;
-    if ( currentBeat < lastQueriedBeat_ ){
-        beatsSinceLastQuery = (maxBeats - lastQueriedBeat_) + currentBeat ;
-    } else {
-        beatsSinceLastQuery = currentBeat - lastQueriedBeat_ ;
-    }
+    
+    size_t numSlots = midiValue_.slotCount();
+    assert(midiVelocity_.slotCount() == numSlots);
+    assert(midiStart_.slotCount() == numSlots);
+    assert(midiEnd_.slotCount() == numSlots);
 
-    // check to see if sufficient time has passed to process events again
-    auto durations = parameters_->getCollection<ParameterType::DURATION>();
-    if ( beatsSinceLastQuery < durations->getMinValue() ) return ;
+    for ( size_t i = 0; i < numSlots; ++i){
+        auto start = midiStart_.createBoundSlot<ParameterType::START>(i).value();
+        auto end = midiEnd_.createBoundSlot<ParameterType::END>(i).value();
 
-    // Process Events...
-    auto notes = parameters_->getCollection<ParameterType::MIDI_VALUE>();
-    auto velocities = parameters_->getCollection<ParameterType::VELOCITY>();
-    auto starts = parameters_->getCollection<ParameterType::START_POSITION>();
-
-    for ( int i : notes->getIndices() ){
-        float start = starts->getValue(i);
-        float end = start + durations->getValue(i);
-        
         if ( end > maxBeats ) end = maxBeats ;
         if ( std::abs(start - end) < 0.001 ) continue ; // skip notes near 0 length
 
-        
-        if ( currentBeat < lastQueriedBeat_ ){ // handle loop around
-            // Case 1: last query to loop end
-            if ( start > lastQueriedBeat_ && start <= maxBeats ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), true);
-                continue ;
-            }
-            if ( end > lastQueriedBeat_ && end <= maxBeats ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), false);
-                continue ;
-            }
+        bool looped = currentBeat < lastQueriedBeat_ ;
 
-            // Case 2: loop start to current beat
-            if ( start >= 0.0f && start <= currentBeat ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), true);
-                continue ;
-            }
-            if ( end >= 0.0f && end <= currentBeat ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), false);
-                continue ;
-            }
-        } else { // hasn't looped yet
-            if ( start > lastQueriedBeat_ && start <= currentBeat ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), true);
-                continue ;
-            }
-            if ( end > lastQueriedBeat_ && end <= currentBeat ){
-                pushToQueue(notes->getValue(i), velocities->getValue(i), false);
-                continue ;
-            }
+        bool started = crossedBeat(
+            start, lastQueriedBeat_, 
+            currentBeat, looped
+        );
+        bool ended = crossedBeat(
+            end, lastQueriedBeat_, 
+            currentBeat, looped
+        );
+
+        if ( !started && !ended ) continue ;
+
+        auto note = midiValue_.createBoundSlot<ParameterType::MIDI>(i).value();
+        auto vel = midiVelocity_.createBoundSlot<ParameterType::VELOCITY>(i).value();
+
+        if ( started ){
+            push(MidiNote(0, note, vel, NoteStatus::PRESSED));
+        }
+
+        if ( ended ){
+            push(MidiNote(0, note, vel, NoteStatus::RELEASED));
         }
     }
 
     lastQueriedBeat_ = currentBeat ;
-    currentTime_ += dt ;
-}
-
-void Sequencer::pushToQueue(uint8_t midiNote, uint8_t velocity, bool noteOn){
-    SPDLOG_DEBUG("sending note to queue (note={},velocity={},on={})", midiNote, velocity, noteOn);
-    MidiNote m = MidiNote(midiNote, velocity, noteOn);
-    ActiveNote anote = {m, 0};
-    if ( noteOn ){
-        queue_.push({MidiEvent::Type::NotePressed, anote});
-    } else {
-        queue_.push({MidiEvent::Type::NoteReleased, anote});
-    }
 }
 
 void Sequencer::onReset(){
@@ -134,9 +130,12 @@ void Sequencer::onReset(){
     lastQueriedBeat_ = -1 ;
 }
 
-void Sequencer::onParameterChanged([[maybe_unused]] ParameterType p,[[maybe_unused]] bool isCollection){
-    if ( !isCollection ){
-        reset();
-        return ;
-    }    
+void Sequencer::onParameterChanged(ParameterType, uint16_t){
+    triggerReset();  
+}
+
+bool Sequencer::crossedBeat(float beat, float previous, float current, bool looped){
+    return looped 
+        ? (beat > previous || beat <= current)
+        : (beat > previous && beat <= current);
 }

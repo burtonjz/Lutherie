@@ -16,105 +16,68 @@
  */
 
 #include "components/Oscillator.hpp"
-#include "dsp/detune.hpp"
-#include "types/ComponentType.hpp"
-#include "dsp/Wavetable.hpp"
-#include "params/ParameterMap.hpp"
-#include "types/ParameterType.hpp"
-#include <cmath>
 
-Oscillator::Oscillator(ComponentId id, OscillatorConfig cfg):
-    BaseComponent(id, ComponentType::Oscillator),
-    AudioSignalComponent(0,1),
-    phase_(0),
-    increment_(0),
-    generator_(std::random_device{}())
+#include "capabilities/AudioIO.hpp"    // IWYU pragma: keep
+#include "capabilities/Modulator.hpp"  // IWYU pragma: keep
+#include "capabilities/Parameters.hpp" // IWYU pragma: keep
+
+#include "dsp/NoiseGenerator.hpp"
+
+Oscillator::Oscillator(int id, OscillatorConfig):
+    Node(id, NodeType::COMPONENT),
+    ComponentInfo(ComponentType::Oscillator),
+    AudioProcessor(),
+    ModulationSource(ModulatorRange::BIPOLAR, {}),
+    osc_(),
+    sampleRate_(0),
+    waveform_(createSlotAccessor<ParameterType::WAVEFORM>()),
+    frequency_(createSlotAccessor<ParameterType::FREQUENCY>()),
+    phase_(createSlotAccessor<ParameterType::PHASE>()),
+    amplitude_(createSlotAccessor<ParameterType::AMPLITUDE>())
 {
-    Wavetable::generate();
-    distribution_ = std::uniform_int_distribution<size_t>(
-        0, 
-        Wavetable::getWavetable(Waveform::NOISE).second - 1
-    );
+    addCapability<Capability::AudioIO>(*this, 0, 1);
+    addCapability<Capability::Modulator>(*this);
 
-    parameters_->add<ParameterType::WAVEFORM>(cfg.waveform,false);
-    parameters_->add<ParameterType::AMPLITUDE>(1.0,true);
-    parameters_->add<ParameterType::FREQUENCY>(cfg.frequency, true, 
-        0.0, sampleRate_ * 0.495 ); // limit to nyquist
-    parameters_->add<ParameterType::GAIN>(1.0,false, cfg.minGain, cfg.maxGain);
+    auto& params = addCapability<Capability::Parameters>();
+
+    params.addUnitParameter(ParameterType::WAVEFORM);
+    params.addUnitParameter(ParameterType::FREQUENCY);
+    params.addUnitParameter(ParameterType::PHASE);
+    params.addUnitParameter(ParameterType::AMPLITUDE);
+
+    params.bindSlot<ParameterType::WAVEFORM>(waveform_, 0);
+    params.bindSlot<ParameterType::FREQUENCY>(frequency_, 0);
+    params.bindSlot<ParameterType::PHASE>(phase_, 0);
+    params.bindSlot<ParameterType::AMPLITUDE>(amplitude_, 0);
+
+    params.freezeParameterCreation();
 }
 
-
-Oscillator::Oscillator(ParameterMap& parent, double frequency):
-    BaseComponent(-1, ComponentType::Oscillator),
-    AudioSignalComponent(0,1),
-    phase_(0),
-    increment_(0)
-{
-    Wavetable::generate();
-
-    parameters_->addReferences(parent);
-    parameters_->add<ParameterType::AMPLITUDE>(1.0,true);
-    parameters_->add<ParameterType::FREQUENCY>(frequency, true, 
-        0.0, sampleRate_ * 0.495 ); // limit to nyquist frequency
+void Oscillator::onPrepare(AudioContext ctx){
+    sampleRate_ = ctx.sampleRate ;
+    auto* params = getCapability<Capability::Parameters>();
+    params->setLimits(ParameterType::FREQUENCY, {0.0, sampleRate_ * 0.495} );
 }
 
-bool Oscillator::isGenerative() const {
-    return true ;
-}
-
-void Oscillator::calculateSample(){
-    Waveform wf = Waveform::from_uint8(parameters_->getParameter<ParameterType::WAVEFORM>()->getValue()); 
-    auto w = Wavetable::getWavetable(wf) ;
-    double frac, wavetableIndex, sample ;
-    int index_floor ;
-
-    // calculate sample
-    if (wf == Waveform::NOISE){
-        size_t idx = distribution_(generator_);
-        sample = w.first[idx];
+void Oscillator::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+    Waveform wf = Waveform::from_uint8(waveform_.value());
+    double sample ;
+    
+    if ( wf == Waveform::NOISE ){
+        sample = NoiseGenerator::sample();
     } else {
-        wavetableIndex = phase_ * (w.second - 1);
-        index_floor = static_cast<int>(wavetableIndex);
-        frac = wavetableIndex - index_floor;
-        sample = (1.0 - frac) * w.first[index_floor] + frac * w.first[index_floor + 1];
+        sample = osc_.process(
+            wf,
+            frequency_.modulatedValue(),
+            phase_.modulatedValue(),
+            sampleRate_
+        );
     }
-    auto amplitude = parameters_->getParameter<ParameterType::AMPLITUDE>()->getInstantaneousValue();
-    auto gain = parameters_->getParameter<ParameterType::GAIN>()->getInstantaneousValue();
-
-    sample *= amplitude * gain ;
-    setBufferValue(0,sample) ;
+    
+    sample *= amplitude_.modulatedValue();
+    accessor.output(0)[frame] = sample ;
 }
 
-double Oscillator::modulate([[maybe_unused]] double value, [[maybe_unused]] ModulationData* mdat ) const {
-    return getCurrentSample(0) ;
+double Oscillator::modulate(double, ModulationData*) const { 
+    return currentSample();
 }
-
-void Oscillator::tick(){
-    AudioSignalComponent::tick();
-
-    auto frequency = parameters_->getParameter<ParameterType::FREQUENCY>()->getInstantaneousValue();
-    auto detune = parameters_->getParameter<ParameterType::DETUNE>();
-    if ( detune ){
-        frequency *= dsp::getDetuneScale(detune->getInstantaneousValue());
-    }
-
-    increment_ = frequency / sampleRate_ ;
-    phase_ = std::fmod(phase_ + increment_, 1.0);
-}
-
-void Oscillator::addReferenceParameters(ParameterMap& map){
-    parameters_->addReferences(map);
-}
-
-void Oscillator::setWaveform(Waveform wave){
-    parameters_->getParameter<ParameterType::WAVEFORM>()->setValue(wave) ;
-}
-
-void Oscillator::setFrequency(double freq){
-    parameters_->getParameter<ParameterType::FREQUENCY>()->setValue(freq) ;
-}
-
-void Oscillator::setAmplitude(double amp){
-    parameters_->getParameter<ParameterType::AMPLITUDE>()->setValue(amp);
-}
-

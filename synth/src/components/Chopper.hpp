@@ -31,8 +31,6 @@ class Chopper :
     public ParameterObserver
 {
 private:
-    BufferTrigger* trigger_ = nullptr ;
-
     ParameterAccessor sample_ ;
     SlotAccessor<ParameterType::SAMPLE> begin_ ;
     SlotAccessor<ParameterType::SAMPLE> end_ ;
@@ -46,8 +44,7 @@ public:
     Chopper& operator=(Chopper&&) = delete ;
 
     // Buffer Processor
-    void process(BufferAccessor& accessor) override ;
-    void onTrigger(BufferAccessor& accessor) override ;
+    void processBuffer() override ;
 
     // ParameterObserver
     void onParameterChanged(ParameterType p, uint16_t slot) override ;

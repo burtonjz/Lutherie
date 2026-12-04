@@ -17,7 +17,6 @@
 
 #include "components/BufferStreamer.hpp"
 
-#include "capabilities/BufferIO.hpp"   // IWYU pragma: keep
 #include "capabilities/AudioIO.hpp"    // IWYU pragma: keep
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 #include "interfaces/ParameterAccessor.hpp"
@@ -33,10 +32,6 @@ BufferStreamer::BufferStreamer(int id, [[maybe_unused]] BufferStreamerConfig cfg
     loop_(createSlotAccessor<ParameterType::LOOP>()),
     playbackRate_(createSlotAccessor<ParameterType::PLAYBACK_RATE>())
 {
-    auto& buf = addCapability<Capability::BufferIO>(1);
-    buf.addObserver(this);
-    buf.bindObserver(this);
-
     addCapability<Capability::AudioIO>(*this, 0, 1);
 
     auto& params = addCapability<Capability::Parameters>();
@@ -67,55 +62,47 @@ void BufferStreamer::processFrame(const AudioAccessor& accessor, size_t frame) n
     size_t idx = static_cast<size_t>(bufferPos_);
     double frac = bufferPos_ - static_cast<double>(idx);
 
-    // aggregate buffer inputs
-    double value = 0 ;
-    bool exceedsAllInputs = true ;
+    double maxSize = maxBufferSize();
     bool midiTriggerMode = numMidiConnections() > 0 ;
-    for ( const auto& inp : viewInputs(0) ){
-        size_t size = inp.size();
-        if ( idx >= size ) continue ;
+    bool exceedsMax = idx >= maxSize ;
+    
+    if ( exceedsMax ){
+        output[frame] = 0.0 ;
         
-        exceedsAllInputs = false ;
-        
-        // clamp samples
-        double y0 = inp[idx == 0 ? 0 : idx - 1];
-        double y1 = inp[idx];
-        double y2 = inp[(idx + 1 < size) ? idx + 1 : size - 1];
-        double y3 = inp[(idx + 2 < size) ? idx + 2 : size - 1];
-
-        // basis matrix, expanded and regrouped by power of frac
-        // (which allows us to avoid pow costs)
-        double c0 = y1 ;                                         // frac^0
-        double c1 = -0.5 * y0 + 0.5 * y2 ;                       // frac^1
-        double c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3 ;        // frac^2
-        double c3 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3 ; // frac^3
-         
-        // Horner's method to optimize polynomial evaluation
-        // c3 * frac^3 + c2 * frac^2 + c1 * frac + c0 ;
-        double val = ((c3 * frac + c2) * frac + c1) * frac + c0 ;
-        
-        // factor in midi velocity (when in midi mode)
-        if ( midiTriggerMode ){
-            val *= midiVelocity_ ;
+        // loop buffer (if applicable) 
+        if ( !midiTriggerMode && loop_.modulatedValue() ){
+            bufferPos_ = 0.0 ;
         }
-        value +=  val ;
-    }
-    
-    output[frame] = value ;
 
-    if ( 
-        exceedsAllInputs && 
-        !midiTriggerMode &&
-        loop_.modulatedValue()
-    ){
-        bufferPos_ = 0.0 ; 
-        return ;   
-    } 
-    
-    if ( !exceedsAllInputs ){
-        double rate = playbackRate_.modulatedValue();
-        bufferPos_ += rate ;
+        return ;
+
     }
+
+    // clamp samples
+    double y0 = aggregateBuffers(idx == 0 ? 0 : idx - 1);
+    double y1 = aggregateBuffers(idx);
+    double y2 = aggregateBuffers((idx + 1 < maxSize) ? idx + 1 : maxSize - 1);
+    double y3 = aggregateBuffers((idx + 2 < maxSize) ? idx + 2 : maxSize - 1);
+
+    // basis matrix, expanded and regrouped by power of frac
+    // (which allows us to avoid pow costs)
+    double c0 = y1 ;                                         // frac^0
+    double c1 = -0.5 * y0 + 0.5 * y2 ;                       // frac^1
+    double c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3 ;        // frac^2
+    double c3 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3 ; // frac^3
+        
+    // Horner's method to optimize polynomial evaluation
+    // c3 * frac^3 + c2 * frac^2 + c1 * frac + c0 ;
+    double val = ((c3 * frac + c2) * frac + c1) * frac + c0 ;
+
+    // factor in midi velocity (when in midi mode)
+    if ( midiTriggerMode ) val *= midiVelocity_ ;
+
+    output[frame] =  val ;
+    
+    // tick buffer position
+    double rate = playbackRate_.modulatedValue();
+    bufferPos_ += rate ;
 }
 
 void BufferStreamer::onKeyPressed(const MidiNote& note){
@@ -132,6 +119,6 @@ void BufferStreamer::onParameterChanged(ParameterType, uint16_t){
     }
 }
 
-void BufferStreamer::onInputUpdated(size_t channel){
+void BufferStreamer::onBufferUpdated(){
     bufferPos_ = 0.0 ;
 }

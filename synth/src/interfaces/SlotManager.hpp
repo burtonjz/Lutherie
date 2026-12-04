@@ -19,6 +19,7 @@
 #define SLOT_MANAGER_HPP_
 
 #include "params/SlotBankConfig.hpp"
+#include <optional>
 
 // forward declarations
 struct SlotBankView ;
@@ -27,6 +28,15 @@ struct SlotBankView ;
 class SlotManager {
 public:
     virtual ~SlotManager() = default ;
+
+    template<typename T>
+    static T& get(){
+        static_assert(std::is_base_of_v<SlotManager, T>);
+        static_assert(std::is_default_constructible_v<T>);
+
+        static T instance ;
+        return instance ;
+    }
 
     virtual std::optional<SlotIndex> acquire(const SlotBankView&, uint32_t /*key*/) = 0 ;
     virtual void onAcquired(SlotIndex, uint32_t /*key*/){}

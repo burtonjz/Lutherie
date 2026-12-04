@@ -3,18 +3,22 @@
         "port": 54322,
         "ring_buffer_size": 480000,
         "oscilloscope": {
-            "buffer_size": 3624,
+            "capture_size": 3624,
+            "result_size": 1024,
             "hysteresis_ratio": 0.1,
             "search_region": 2600,
-            "silence_threshold": 0.01,
-            "window_size": 1024
+            "silence_threshold": 0.01
         },
         "spectrum_analyzer": {
-            "buffer_size": 4096,
+            "capture_size": 4096,
+            "result_size": 2048,
+            "hop_size": 2048,
+            "window_stride": 2048,
             "smooth_factor": 0.8
         },
         "stream_recorder": {
-            "buffer_size": 4096
+            "capture_size": 4096,
+            "result_size": 4096
         }
     },
     "audio": {

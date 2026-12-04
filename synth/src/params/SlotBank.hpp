@@ -126,7 +126,6 @@ public:
 private:
     SlotBankView view() const ;
 
-
 };
 
 

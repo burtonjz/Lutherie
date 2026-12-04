@@ -37,7 +37,7 @@ struct OrderedBankConfig {
 };
 
 struct PooledBankConfig {
-    size_t capacity = 1;
+    size_t capacity = 1 ;
     SlotManager& manager ; 
 };
 

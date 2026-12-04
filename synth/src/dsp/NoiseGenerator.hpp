@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 Jared Burton
+ * Copyright (C) 2026 Jared Burton
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -13,32 +13,21 @@
  *
  * You should have received a copy of the GNU Lesser General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+*/
 
-#ifndef MIDI_LISTENER_HPP_
-#define MIDI_LISTENER_HPP_
+#ifndef NOISE_GENERATOR_HPP_
+#define NOISE_GENERATOR_HPP_
 
-#include "capabilities/Capability.hpp"
-#include "interfaces/MidiObserver.hpp"
-#include <vector>
+#include <random>
 
-//forward declaration
-class MidiHandler ;
-
-class MidiListener : public Capability, public MidiObserver {
-    friend class MidiHandler ;
+class NoiseGenerator {
 private:
-    std::vector<MidiHandler*> handlers_ ;
-
-    void addHandler(MidiHandler* handler);
-    void removeHandler(MidiHandler* handler);
-
-public:
-    virtual ~MidiListener() = default ;
-
-    std::vector<MidiHandler*> getHandlers() const ;
-    size_t getNumHandlers() const ;
+    static std::mt19937 generator_ ;
+    static std::uniform_int_distribution<size_t> distribution_ ;
     
+public:
+    static void initialize();
+    static double sample();
 };
 
-#endif // MIDI_LISTENER_HPP_
+#endif // NOISE_GENERATOR_HPP_

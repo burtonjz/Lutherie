@@ -19,6 +19,7 @@
 #ifndef STREAMING_API_HANDLER_HPP_
 #define STREAMING_API_HANDLER_HPP_
 
+#include "interfaces/DataSink.hpp"
 #include "requests/DataApiHeader.hpp"
 
 // Cross-platform socket includes
@@ -38,9 +39,9 @@
     typedef int SOCKET ;
 #endif
 
-struct StreamingContext ;
-
-class StreamingApiHandler {
+class StreamingApiHandler :
+    public DataSink 
+{
 private:
     static StreamingApiHandler* instance_ ;
     
@@ -64,10 +65,10 @@ public:
     void start();
     void stop();
     
-    void processContexts();
+    void onResult(DataApiHeader header, std::span<const float> data)override ;
 
+private:
     void send(DataApiHeader header, const float* data, const size_t size);
-    
     void initSocket();
     void closeSocket();
  

@@ -16,7 +16,7 @@
  */
 
 #include "components/Chopper.hpp"
-#include "capabilities/BufferIO.hpp" // IWYU pragma: keep
+#include "capabilities/BufferIO.hpp"   // IWYU pragma: keep
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 #include "meta/ComponentRegistry.hpp"
 #include "types/ComponentType.hpp"
@@ -30,8 +30,7 @@ Chopper::Chopper(int id, ChopperConfig):
     begin_(createSlotAccessor<ParameterType::SAMPLE>()),
     end_(createSlotAccessor<ParameterType::SAMPLE>())
 {
-    auto* buf = &addCapability<Capability::BufferIO>(*this, 1, 1);
-    trigger_ = buf ;
+    addCapability<Capability::BufferIO>(*this, 1, 1);
 
     auto& params = addCapability<Capability::Parameters>(this);
 
@@ -50,15 +49,17 @@ Chopper::Chopper(int id, ChopperConfig):
     params.freezeParameterCreation();
 }
 
-void Chopper::process(BufferAccessor& accessor){
+void Chopper::processBuffer(){
     static constexpr ParameterType p = ParameterType::SAMPLE ;
     using ValueType = ParameterTraits<p>::ValueType ;
 
-    accessor.setAllStatus(BufferStatus::NotReady);
+    setAllBufferStatus(BufferStatus::NotReady);
 
-    const auto& inp = accessor.inputs(0);
-    if ( inp.size() > 0 ){
-        ValueType lastSample = inp.size() - 1 ;
+    auto inpSize = bufferInputs(0).size();
+
+    // this will trigger on parameter changed to repopulate buffer
+    if ( inpSize > 0 ){
+        ValueType lastSample = inpSize - 1 ;
         sample_.setLimits({0, lastSample});
         begin_.setValue(0, false);
         end_.setValue(lastSample, true);
@@ -69,33 +70,32 @@ void Chopper::process(BufferAccessor& accessor){
     }
 }
 
-void Chopper::onTrigger(BufferAccessor& accessor){
-    const auto& inp = accessor.inputs(0);
+
+void Chopper::onParameterChanged(ParameterType p, uint16_t){
+    if ( p != ParameterType::SAMPLE ) return ;
     
+    auto inp = bufferInputs(0);
+    auto out = bufferOutput(0);
+
     if ( inp.size() == 0 ){
         SPDLOG_WARN("parameter update received, but inbound buffer is empty.");
-        accessor.output(0).clear();
-        accessor.setAllStatus(BufferStatus::Ready);
+        out.clear();
+        setAllBufferStatus(BufferStatus::Ready);
         return ;
     } else {
-        accessor.output(0).resize(inp.size());
+        out.resize(inp.size());
     }
 
     int start =  begin_.value();
     int end = end_.value();
-    accessor.output(0).assign(
+    out.assign(
         inp.begin() + start,
         inp.begin() + end
     );
 
     SPDLOG_DEBUG(
         "Chopper buffer updated: startSample={}, endSample={}, size={}", 
-        start, end, accessor.output(0).size()
+        start, end, out.size()
     );
-    accessor.setAllStatus(BufferStatus::Ready);
-}
-
-void Chopper::onParameterChanged(ParameterType p, uint16_t){
-    if ( p != ParameterType::SAMPLE ) return ;
-    trigger_->trigger();
+    setAllBufferStatus(BufferStatus::Ready);
 }

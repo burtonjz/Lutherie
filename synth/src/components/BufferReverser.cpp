@@ -29,15 +29,16 @@ BufferReverser::BufferReverser(int id, [[maybe_unused]] BufferReverserConfig cfg
     addCapability<Capability::BufferIO>(*this, 1, 1);
 }
 
-void BufferReverser::process(BufferAccessor& accessor){
-    auto input = accessor.inputs(0);
+void BufferReverser::processBuffer(){
+    auto input = bufferInputs(0);
     size_t size = input.size();
 
-    accessor.output(0).resize(size);
+    auto output = bufferOutput(0);
+    output.resize(size);
 
     if ( size > 0 ){
-        accessor.output(0).assign(input.rbegin(), input.rend());
+        output.assign(input.rbegin(), input.rend());
     }
 
-    accessor.setAllStatus(BufferStatus::Ready);
+    setAllBufferStatus(BufferStatus::Ready);
 }

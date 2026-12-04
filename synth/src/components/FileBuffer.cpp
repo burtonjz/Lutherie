@@ -30,9 +30,7 @@ FileBuffer::FileBuffer(int id, FileBufferConfig):
     BufferProcessor(),
     sampleRate_(0)
 {
-    auto* buf = &addCapability<Capability::BufferIO>(*this, 0, 2);
-    trigger_ = buf ;
-
+    addCapability<Capability::BufferIO>(*this, 0, 2);
     addCapability<Capability::File>(this);
 }
 
@@ -60,7 +58,7 @@ FileStatus FileBuffer::onPathSet(const std::filesystem::path& path){
         );
     }
 
-    trigger_->trigger(); // runs process
+    processBuffer();
 
     return FileStatus::Ok ;
 }
@@ -69,7 +67,7 @@ void FileBuffer::onPrepare(AudioContext ctx){
     sampleRate_ = ctx.sampleRate ;
 }
 
-void FileBuffer::process(BufferAccessor& accessor){
+void FileBuffer::processBuffer(){
     std::vector<double> interleaved(info_.frames * info_.channels);
     
     sf_count_t count = sf_readf_double(
@@ -77,14 +75,14 @@ void FileBuffer::process(BufferAccessor& accessor){
         info_.frames
     );
     
-    BufferResize res0 = accessor.output(0);
-    BufferResize res1 = accessor.output(1);
-
-    BufferWrite ch0 = res0.write();
-    BufferWrite ch1 = res1.write();
+    BufferResize res0 = bufferOutput(0);
+    BufferResize res1 = bufferOutput(1);
 
     res0.resize(info_.frames);
     res1.resize(info_.frames);
+
+    BufferWrite ch0 = res0.write();
+    BufferWrite ch1 = res1.write();
 
     // de-interleave buffers and force to two channels
     for ( sf_count_t frame = 0; frame < count ; ++frame){
@@ -107,7 +105,7 @@ void FileBuffer::process(BufferAccessor& accessor){
     
     sf_close(file_);
 
-    accessor.setAllStatus(BufferStatus::Ready);
+    setAllBufferStatus(BufferStatus::Ready);
 }
 
 void FileBuffer::resample(BufferResize& buf, int srcRate, int dstRate){

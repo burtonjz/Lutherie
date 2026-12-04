@@ -16,41 +16,70 @@
  */
 
 #include "components/StreamRecorder.hpp"
-#include "params/ParameterMap.hpp"
+
+#include "capabilities/BufferIO.hpp" // IWYU pragma: keep
+#include "capabilities/AudioProbe.hpp" // IWYU pragma: keep
+#include "capabilities/Parameters.hpp" // IWYU pragma: keep
+
+#include "meta/ComponentRegistry.hpp"
 #include "api/StreamingApiHandler.hpp"
+#include "config/Config.hpp"
 
-StreamRecorder::StreamRecorder(ComponentId id, [[maybe_unused]] StreamRecorderConfig cfg):
-    BaseComponent(id, ComponentType::StreamRecorder),
-    AudioBufferComponent(0,1),
-    AudioProbe()
+StreamRecorder::StreamRecorder(int id, [[maybe_unused]] StreamRecorderConfig):
+    Node(id, NodeType::COMPONENT),
+    ComponentInfo(ComponentType::StreamRecorder),
+    AudioAnalyzer(
+        Config::get<unsigned int>("analysis.stream_recorder.capture_size").value(),
+        Config::get<unsigned int>("analysis.stream_recorder.result_size").value()
+    ),
+    BufferProcessor(),
+    ParameterObserver(),
+    record_(createSlotAccessor<ParameterType::RECORD>())
 {
-    parameters_->add<ParameterType::RECORD>(false, false);
-    parameters_->getParameter(ParameterType::RECORD)->addListener(this);
+    addCapability<Capability::BufferIO>(*this, 0, 1);
+
+    size_t inputs = ComponentRegistry::getComponentDescriptor(componentType()).numSignalInputs ;
+    size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
+    addCapability<Capability::AudioProbe>(
+        nodeContext(), *this, 
+        *StreamingApiHandler::instance(),
+        inputs, bufSize
+    );
+
+    auto& params = addCapability<Capability::Parameters>(this);
+    params.addUnitParameter(ParameterType::RECORD); 
+    params.bindSlot<ParameterType::RECORD>(record_, 0);
+    params.observe(ParameterType::RECORD);
+    params.freezeParameterCreation();
 }
 
-void StreamRecorder::onParameterChanged(ParameterType p, [[maybe_unused]] bool isCollection){
-    if ( p != ParameterType::RECORD ) return ;
+size_t StreamRecorder::analyze(size_t, std::span<const float> input, std::span<float> output){
+    if ( !record_.value() ) return 0 ;
 
-    collecting_ = parameters_->getParameter<ParameterType::RECORD>()->getValue();
+    // samples go straight in to output
+    std::copy(input.begin(), input.end(), output.begin());
 
-    if ( !collecting_ && AudioBufferComponent::buffers_[0].size() > 0 ){
-        notifyDownstream(0);
+    // also copy it into our output buffer
+    auto out = bufferOutput(0);
+    size_t currentSize = out.size();
+    size_t newFrames = input.size();
+    size_t newSize = currentSize + newFrames ; 
+    out.resize(newSize);
+    std::copy(input.begin(), input.end(), out.begin() + currentSize);
+    return output.size();
+}
+
+void StreamRecorder::processBuffer(){
+    // this is a no-op, buffer is filled during analysis, buffer is sent downstream on parameter change
+}
+
+void StreamRecorder::onParameterChanged(ParameterType p, uint16_t slot){
+    bool recording = record_.value();
+
+    if ( recording ){
+        setAllBufferStatus(BufferStatus::NotReady);
+    } else {
+        setAllBufferStatus(BufferStatus::Ready);
     }
-}
-
-void StreamRecorder::process(const double* data, size_t size, ComponentId id){
-    DataApiHeader header = {
-        .componentId = static_cast<uint32_t>(id),
-        .channel = 0
-    };
-
-    // convert down to float for stream
-    std::vector<float> output(size) ;
-    std::copy(data, data + size, output.data());
-
-    StreamingApiHandler::instance()->send(header, output.data(), output.size());
-
-    // also stash into internal buffer
-    auto& internalBuffer = AudioBufferComponent::buffers_[0];
-    internalBuffer.insert(internalBuffer.end(), data, data + size);
+    publishOutputs();
 }

@@ -718,9 +718,9 @@ void PianoRollWidget::handleCollectionAddAll(const CollectionRequest& req){
         return ;
     }
 
-    const auto& pitchStr   = GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI_VALUE, name);
+    const auto& pitchStr   = GET_PARAMETER_TRAIT_MEMBER(ParameterType::MIDI, name);
     const auto& velocityStr= GET_PARAMETER_TRAIT_MEMBER(ParameterType::VELOCITY, name);
-    const auto& startStr   = GET_PARAMETER_TRAIT_MEMBER(ParameterType::START_POSITION, name);
+    const auto& startStr   = GET_PARAMETER_TRAIT_MEMBER(ParameterType::START, name);
     const auto& durationStr= GET_PARAMETER_TRAIT_MEMBER(ParameterType::DURATION, name);
 
     if ( 

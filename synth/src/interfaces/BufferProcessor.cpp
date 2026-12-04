@@ -15,38 +15,34 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "BufferRW.hpp"
+#include "interfaces/BufferProcessor.hpp"
 #include "capabilities/BufferIO.hpp"
 
-BufferAccessor::BufferAccessor(BufferIO& io, size_t changed):
-    io_(io),
-    changed_(changed)
-{}
 
-size_t BufferAccessor::changedInput() const {
-    return changed_ ;
+size_t BufferProcessor::numInputs() const {
+    return io_->numInputs();
 }
 
-size_t BufferAccessor::numInputs() const {
-    return io_.numInputs();
+size_t BufferProcessor::numOutputs() const {
+    return io_->numOutputs();
 }
 
-size_t BufferAccessor::numOutputs() const {
-    return io_.numOutputs();
+std::span<const BufferRead> BufferProcessor::bufferInputs(size_t channel) const {
+    return io_->inputView(channel);
 }
 
-std::span<const BufferRead> BufferAccessor::inputs(size_t channel) const {
-    return io_.inputView(channel);
+BufferResize BufferProcessor::bufferOutput(size_t channel) const {
+    return io_->outputResize(channel);
 }
 
-BufferResize BufferAccessor::output(size_t channel) const {
-    return io_.outputResize(channel);
+void BufferProcessor::setBufferStatus(size_t channel, BufferStatus s){
+    io_->setStatus(channel, s);
 }
 
-void BufferAccessor::setStatus(size_t channel, BufferStatus s){
-    io_.setStatus(channel, s);
+void BufferProcessor::setAllBufferStatus(BufferStatus s){
+    io_->setAllStatus(s);
 }
 
-void BufferAccessor::setAllStatus(BufferStatus s){
-    io_.setAllStatus(s);
+void BufferProcessor::publishOutputs(){
+    io_->publishOutputs();
 }

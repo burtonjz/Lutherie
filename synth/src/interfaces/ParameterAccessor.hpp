@@ -57,11 +57,12 @@ public:
     SlotAccessor& operator=(SlotAccessor&&) = delete ;
 
 private:
-    friend class ParameterAccessor ; // fills out slot
+    friend class ParameterAccessor ;
+    friend class Node ;
     ParameterSlot<typ>* slot_ = nullptr ;
 
-    friend class Node ; // construction access
     SlotAccessor() = default ;
+    SlotAccessor(ParameterSlot<typ>* slot): slot_(slot){}
 };
 
 
@@ -72,16 +73,12 @@ public:
         return def_->slotCount();
     }
 
-    template <ParameterType::Value typ>
-    void bindSlot(SlotAccessor<typ>& slot, size_t idx) const {
-        slot.slot_ = slot<typ>(idx);
-    }
-
     const ParameterLimits& limits() const {
         return def_->limits();
     }
     
     ParamStatus setLimits(ParameterLimits limits){
+        createBoundSlot<ParameterType::FREQUENCY>(0);
         return def_->setLimits(std::move(limits));
     }
 
@@ -93,15 +90,22 @@ public:
         return def_->setDefaultValue(std::move(v));
     }
 
+    ModulationData& modulationData(uint16_t slot){
+        return def_->slot(slot)->modulationData();
+    }
+
     // ==== SLOT CONVENIENCE WRAPPERS ====
     template <ParameterType::Value typ>
-    ParameterTraits<typ>::ValueType slotValue(size_t idx) const noexcept {
-        return slot<typ>(idx)->value();
+    SlotAccessor<typ> createBoundSlot(uint16_t slot){
+        assert(def_ != nullptr);
+        assert(typ == def_->config().parameter());
+        assert(slot < slotCount());
+        return SlotAccessor<typ>(static_cast<ParameterSlot<typ>*>(def_->slot(slot)));
     }
 
     template <ParameterType::Value typ>
-    ParameterTraits<typ>::ValueType slotModulatedValue(size_t idx) const noexcept {
-        return slot<typ>(idx)->modulatedValue();
+    void bindSlot(SlotAccessor<typ>& slot, uint16_t idx){
+        slot.slot_ = static_cast<ParameterSlot<typ>*>(def_->slot(idx));
     }
 
     ParameterAccessor(const ParameterAccessor&) = delete ;
@@ -117,13 +121,6 @@ private:
     friend class Node ; // construction access
     ParameterAccessor() = default ;
 
-    template<ParameterType::Value typ>
-    ParameterSlot<typ>* slot(size_t idx) const noexcept {
-        assert(def_ != nullptr);
-        assert(typ == def_->config().parameter());
-        assert(idx < slotCount());
-        return static_cast<ParameterSlot<typ>*>(def_->slot(idx));
-    }
 };
 
 #endif // PARAMETER_ACCESSOR_HPP_

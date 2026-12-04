@@ -37,6 +37,10 @@ bool MidiProcessor::push(MidiNote note, size_t ch){
     return queues_[ch]->push(std::move(note));
 }
 
+void MidiProcessor::triggerReset(){
+    io_->reset();
+};
+
 const MidiNote& MidiProcessor::note(uint8_t note, size_t ch) const {
     return io_->notes_[ch][note];
 }

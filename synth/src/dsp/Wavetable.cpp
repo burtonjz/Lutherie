@@ -29,13 +29,13 @@ WaveMap Wavetable::waves_ ;
 
 // define functions
 
-const Wave Wavetable::getWavetable(Waveform waveform){
-    return { waves_[waveform].data(), waves_[waveform].size() } ;
+Wave Wavetable::get(Waveform waveform){
+    return waves_[waveform];
 }
 
-void Wavetable::generate(){
+void Wavetable::initialize(){
     std::call_once(initFlag_, [](){
-        int s = Config::get<int>("oscillator.wavetable_size").value() ;
+        int s = Config::get<int>("oscillator.wavetable_size").value();
         for ( auto& v : waves_ ){
             v.resize(s);
         };
@@ -106,7 +106,7 @@ void Wavetable::generateSawWavetable(){
 
 void Wavetable::generateNoiseWavetable(){
     std::vector<double>& w = waves_[Waveform::NOISE];
-    std::random_device rd;
+    std::random_device rd ;
     std::mt19937 rng(rd());
     std::uniform_real_distribution<double> distr(-1.0, 1.0);
     

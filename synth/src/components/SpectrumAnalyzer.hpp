@@ -18,29 +18,48 @@
 #ifndef SPECTRUM_ANALYZER_COMPONENT_HPP_
 #define SPECTRUM_ANALYZER_COMPONENT_HPP_
 
-#include "core/AudioProbe.hpp"
+#include "core/Node.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/AudioAnalyzer.hpp"
 #include "configs/SpectrumAnalyzerConfig.hpp"
+#include <kissfft/kiss_fft.h>
 
 // forward declarations
 class kiss_fft_state ;
 
-class SpectrumAnalyzer : public AudioProbe {
+class SpectrumAnalyzer : 
+    public Node,
+    public ComponentInfo,
+    public AudioAnalyzer
+{
 private:
-    size_t fftSize_ ;
-    std::vector<float> fftBuffer_ ;
     kiss_fft_state* fftConfig_ ;
-    size_t bufferPosition_ ;
-
     float smoothFactor_ ;
-    std::vector<float> magnitudeHistory_ ;
+
+    std::vector<float> hannWindow_ ;
+    std::vector<kiss_fft_cpx> fftInput_ ;
+    std::vector<kiss_fft_cpx> fftOutput_ ;
+
+    std::vector<std::vector<float>> previous_ ;
 
 public:
-    SpectrumAnalyzer(ComponentId, SpectrumAnalyzerConfig cfg);
+    SpectrumAnalyzer(int, SpectrumAnalyzerConfig cfg);
     ~SpectrumAnalyzer();
+
+    SpectrumAnalyzer(const SpectrumAnalyzer&) = delete ;
+    SpectrumAnalyzer& operator=(const SpectrumAnalyzer&) = delete ;
+    SpectrumAnalyzer(SpectrumAnalyzer&&) = delete ;
+    SpectrumAnalyzer& operator=(SpectrumAnalyzer&&) = delete ;
     
-    void process(const double* data, size_t size, ComponentId id) override ;
-    void onInputConnect() override ;
-    void onInputDisconnect() override ;
+    size_t analyze(size_t ch, std::span<const float> input, std::span<float> output) override ;
+
+
+private:
+    void fftMagnitude(
+        size_t ch, 
+        std::span<const float> input, 
+        std::span<float> output
+);
 
 };
 

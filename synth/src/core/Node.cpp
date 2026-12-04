@@ -32,6 +32,13 @@ NodeType Node::type() const {
     return type_ ;
 }
 
+NodeContext Node::nodeContext() const {
+    return {
+        .type = type_,
+        .id = id_ 
+    };
+}
+
 Capability::Flags Node::capabilities() const {
     return flags_ ;
 }

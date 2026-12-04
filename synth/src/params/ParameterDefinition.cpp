@@ -71,25 +71,6 @@ ParameterDefinition::ParameterDefinition(ParameterConfig cfg):
     modStrategy_ = config_.parameter().defaultModulationStrategy(ModulatorRange::UNKNOWN);
 }
 
-// std::span<const ParameterValue> ParameterDefinition::defaultValues() const {
-//     return defaults_ ;
-// }
-
-// ParameterValue ParameterDefinition::defaultValue(size_t idx) const {
-//     assert (idx < slotCount());
-//     return defaults_[idx];
-// }
-
-// void ParameterDefinition::setDefaultValue(size_t idx, ParameterValue v){
-//     assert(idx < slotCount());
-
-//     const auto& limits = config_.limits();
-//     v = v < limits.minimum 
-//         ? limits.minimum
-//         : v > limits.maximum ? limits.maximum : v ;
-//     defaults_[idx] = v ;
-// }
-
 size_t ParameterDefinition::slotCount() const { 
     return bank_ ? bank_->capacity() : 0 ;
 }
@@ -184,7 +165,7 @@ void ParameterDefinition::notifyObservers(uint16_t slot) const {
 }
 
 ParameterSlotBase* ParameterDefinition::slot(size_t i) const { 
-    return ( bank_ && i < bank_->capacity()) 
+    return ( bank_ && i < bank_->capacity() ) 
         ? bank_->column(column_)[i].get() 
         : nullptr ;
 }

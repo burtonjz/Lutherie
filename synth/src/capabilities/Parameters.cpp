@@ -137,7 +137,7 @@ void Parameters::freezeParameterCreation(){
     freezeCreation_ = true ;
 }
 
-void Parameters::addPooledParameter(
+PooledSlotBank& Parameters::addPooledParameter(
     ParameterConfig cfg,
     SlotManager& manager,
     size_t capacity,
@@ -174,6 +174,16 @@ void Parameters::addPooledParameter(
     b2d_[&bank].set(idx);
     active_.set(idx);
     single_.set(idx);
+
+    return bank ;
+}
+
+PooledSlotBank& Parameters::addPooledParameter(
+        ParameterType p,
+        SlotManager& manager,
+        size_t capacity
+){
+    return addPooledParameter(ParameterConfig(p), manager, capacity);
 }
 
 void Parameters::addUnitParameter(
@@ -203,6 +213,53 @@ void Parameters::addUnitParameter(
 
 void Parameters::addUnitParameter(ParameterType p){
     addUnitParameter(ParameterConfig(p));
+}
+
+PooledSlotBank& Parameters::addPooledGroup(
+    std::set<ParameterConfig> configs,
+    PooledBankConfig bankCfg
+){
+    if ( freezeCreation_ ){
+        auto msg = "Parameters frozen. Cannot add new pooled parameter." ;
+        SPDLOG_ERROR(msg);
+        throw std::runtime_error(msg);
+    }
+
+    if ( bankCfg.capacity < 2 ){
+        auto msg = "pooled parameter capacity must be at least 2" ;
+        SPDLOG_ERROR(msg);
+        throw std::invalid_argument(msg);
+    }
+
+    auto& bank = createPooledBank(bankCfg);
+
+    for ( const auto& cfg : configs ){
+        uint8_t idx = cfg.parameter().to_uint8();
+        if ( !parameterAvailable(idx) ){
+            throw std::invalid_argument("cannot create pooled parameter: already claimed");
+        }
+
+        definitions_[idx] = std::make_unique<ParameterDefinition>(
+            std::move(cfg), bank
+        );
+        p2b_[idx] = &bank ;
+        b2d_[&bank].set(idx);
+        active_.set(idx);
+        structured_.set(idx);
+    }
+    
+    return bank ;
+}
+
+PooledSlotBank& Parameters::addPooledGroup(
+    std::initializer_list<ParameterType> params,
+    PooledBankConfig bankCfg
+){
+    std::set<ParameterConfig> cfg ;
+    for ( ParameterType p : params ){
+        cfg.insert(ParameterConfig(p));
+    }
+    return addPooledGroup(std::move(cfg), bankCfg);
 }
 
 void Parameters::addCollection(
@@ -332,7 +389,7 @@ PooledSlotBank& Parameters::createPooledBank(PooledBankConfig cfg){
 }
 
 ModulationData Parameters::withExpectedDefaults(const ModulationSource* m, ModulationData d){
-    if ( d.isEmpty() ){
+    if ( d.count() == 0 ){
         for ( auto mp : m->expectedParameters() ){
             d.set(mp, 0.0f);
         }

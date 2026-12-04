@@ -26,7 +26,7 @@
 #include <utility>
 
 using WaveMap = std::array<std::vector<double>, Waveform::count> ;
-using Wave = std::pair<double*, size_t> ;
+using Wave = std::span<const double> ;
 
 /**
  * class stores all wavetables available to an Oscillator
@@ -37,15 +37,8 @@ private:
     static WaveMap waves_ ;
 
 public:
-    /**
-     * @brief generates all wavetables
-    */
-    static void generate();
-
-    /**
-     * @brief return a read-only pointer to the waveform's wavetable
-    */
-    static const Wave getWavetable(Waveform waveform);
+    static void initialize();
+    static Wave get(Waveform waveform);
 
 private:
     static void generateSineWavetable();

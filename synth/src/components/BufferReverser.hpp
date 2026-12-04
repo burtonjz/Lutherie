@@ -38,7 +38,7 @@ public:
     BufferReverser& operator=(BufferReverser&&) = delete ;
 
 protected:
-    void process(BufferAccessor& accessor) override ;
+    void processBuffer() override ;
 
 };
 

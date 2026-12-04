@@ -54,6 +54,11 @@ public:
     template <typename It> 
     void assign(It first, It last) { buf_->assign(first, last); }
 
+    auto begin(){ return buf_->begin(); }
+
+    template <typename It>
+    auto end(){ return buf_->end(); }
+
 private:
     friend class BufferIO ;
     explicit BufferResize(std::vector<double>& b): buf_(&b){}
@@ -72,28 +77,6 @@ private:
     {}
 
     std::vector<BufferStatus> status_ ;
-};
-
-// object given to BufferProcessor: read inputs, resize outputs
-class BufferAccessor {
-public:
-    size_t changedInput() const ;
-    size_t numInputs() const ;
-    size_t numOutputs() const ;
-
-    std::span<const BufferRead> inputs(size_t channel) const ;
-    BufferResize output(size_t channel) const ;
-
-    void setStatus(size_t channel, BufferStatus s);
-    void setAllStatus(BufferStatus s);
-
-private:
-    friend class BufferIO ;
-
-    BufferAccessor(BufferIO& io, size_t changed);
-
-    BufferIO& io_ ;
-    size_t changed_ ;
 };
 
 #endif // BUFFER_RW_HPP_

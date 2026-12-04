@@ -18,25 +18,46 @@
 #ifndef SEQUENCER_HPP_
 #define SEQUENCER_HPP_
 
-#include "midi/MidiEventHandler.hpp"
+#include "core/Node.hpp"
+#include "interfaces/ComponentInfo.hpp"
+#include "interfaces/ParameterAccessor.hpp"
+#include "interfaces/ParameterObserver.hpp"
+#include "interfaces/MidiProcessor.hpp"
 #include "configs/SequencerConfig.hpp"
 
-class Sequencer : public MidiEventHandler {
+class Sequencer :
+    public Node,
+    public ComponentInfo,
+    public MidiProcessor,
+    public ParameterObserver
+{
 private:
+    SlotAccessor<ParameterType::STATUS> status_ ;
+    SlotAccessor<ParameterType::BPM> bpm_ ;
+    SlotAccessor<ParameterType::DURATION> duration_ ;
+
+    ParameterAccessor midiValue_ ;
+    ParameterAccessor midiVelocity_ ;
+    ParameterAccessor midiStart_ ;
+    ParameterAccessor midiEnd_ ;
+
     float currentTime_ ;
     float lastQueriedBeat_ ;
     bool  lastStatus_ ;
 
 public:
-    Sequencer(ComponentId id, SequencerConfig cfg);
+    Sequencer(int id, SequencerConfig cfg);
 
+    // Midi Processor
     void onTick(float dt) override ;
-    void pushToQueue(uint8_t midiNote, uint8_t velocity, bool noteOn);
-
-protected:
     void onReset() override ;
-    void onParameterChanged(ParameterType p, bool isCollection = false) override ;
 
+    // Parameter Observer
+    void onParameterChanged(ParameterType p, uint16_t slot) override ;
+
+private:
+    bool crossedBeat(float beat, float previous, float current, bool looped);
+    
 };
 
 #endif // SEQUENCER_HPP_

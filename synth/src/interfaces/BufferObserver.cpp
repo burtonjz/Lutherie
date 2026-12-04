@@ -18,12 +18,25 @@
 #include "interfaces/BufferObserver.hpp"
 #include "capabilities/BufferIO.hpp"
 
-std::span<const BufferRead> BufferObserver::viewInputs(size_t channel) const {
-    assert(io_);
-    assert(channel < io_->numInputs());
-    return io_->inputView(channel);
+size_t BufferObserver::maxBufferSize() const {
+    size_t result = 0 ;
+    for ( const auto& conn : buffers_ ){
+        result = std::max(
+            result,
+            conn.buffer->outputView(conn.channel).size()
+        );
+    }
+
+    return result ;
 }
 
-void BufferObserver::bind(BufferIO* io){
-    io_ = io ;
+double BufferObserver::aggregateBuffers(size_t position) const {
+    double result = 0.0 ;
+
+    for ( const auto& conn : buffers_ ){
+        const auto input = conn.buffer->outputView(conn.channel);
+        if ( position < input.size() ) result += input[position];
+    }
+
+    return result ;
 }
