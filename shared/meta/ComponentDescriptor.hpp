@@ -27,40 +27,41 @@
 #include "types/ComponentType.hpp"
 #include "meta/CollectionDescriptor.hpp"
 
+struct IODescriptor {
+    size_t inputs = 0 ;
+    size_t outputs = 0 ;
+
+    bool any() const { return inputs > 0 || outputs > 0 ; }
+    bool source() const { return inputs == 0 && outputs > 0 ; }
+    bool sink() const { return inputs > 0 && outputs == 0 ; }
+};
+
 struct ComponentDescriptor {
     std::string name ;
     ComponentType type ;
+
     std::vector<ParameterType> modulatableParameters = {};
     std::vector<ParameterType> controllableParameters = {};
     std::optional<CollectionDescriptor> collection = std::nullopt ;
 
-    size_t numSignalInputs  = 0 ;
-    size_t numSignalOutputs = 0 ;
-    size_t numBufferInputs  = 0 ;
-    size_t numBufferOutputs = 0 ;
-    size_t numMidiInputs    = 0 ;
-    size_t numMidiOutputs   = 0 ;
+    IODescriptor audio{} ;
+    IODescriptor buffer{} ;
+    IODescriptor midi{} ;
     
-    bool canModulate = false ;
-    bool hasFile = false ;
+    bool modulator = false ;
+    bool fileOwner = false ;
+
     bool allowMultipleBufferConnections = true ;
 
-    bool isSignalComponent() const { return numSignalInputs > 0 || numSignalOutputs > 0 ; }
-    bool isBufferComponent() const { return numBufferInputs > 0 || numBufferOutputs > 0 ; }
-    bool isModulator() const { return canModulate ; }
-    bool isMidiHandler() const { return numMidiOutputs > 0 ; }
-    bool isMidiListener() const { return numMidiInputs > 0 ; }
-    bool isAudioProbe() const { 
-        return numSignalInputs > 0 && numSignalOutputs == 0 ;
-    }
+    bool isAudioComponent() const { return audio.any(); }
+    bool isBufferComponent() const { return buffer.any(); }
+    bool isMidiComponent() const { return midi.any(); }
+    bool isModulator() const { return modulator ; }
+    bool hasCollection() const { return collection.has_value() ;}
 
-    bool hasCollection() const {
-        return collection.has_value() ;
-    }
-
-    const CollectionDescriptor& getCollection() const {
+    const CollectionDescriptor& collectionDescriptor() const {
         if ( !hasCollection() ){
-            std::string msg = fmt::format("No collection found for component ", name);
+            std::string msg = fmt::format("No collection found for component {}", name);
             SPDLOG_ERROR(msg);
             throw std::runtime_error(msg);
         }
@@ -68,7 +69,7 @@ struct ComponentDescriptor {
     }
 
     bool shouldShowControlParameters() const {
-        return controllableParameters.size() > 0 || hasFile || hasCollection() ;
+        return controllableParameters.size() > 0 || fileOwner || hasCollection() ;
     }
 
     bool shouldShowModulationParameters() const {
@@ -79,18 +80,19 @@ struct ComponentDescriptor {
     std::vector<std::string> allTags() const {
         std::vector<std::string> t = tags ;
 
-        auto classify = [&](size_t in, size_t out, const char* domain){
-            if ( in == 0 && out > 0) t.push_back(std::string(domain) + " Source");
-            else if (in > 0 && out == 0) t.push_back(std::string(domain) + " Sink");
-            else if (in > 0 && out > 0) t.push_back(std::string(domain) + " Processor");
-        };
-        classify(numSignalInputs, numSignalOutputs, "Signal");
-        classify(numBufferInputs, numBufferOutputs, "Buffer");
-        classify(numMidiInputs, numMidiOutputs, "MIDI");
+        if ( audio.sink() ) t.push_back("Audio Sink");
+        else if ( audio.source() ) t.push_back("Audio Source");
+        else if ( audio.any() ) t.push_back("Audio Component");
 
-        if ( canModulate ) t.push_back("Modulator");
-        if ( isAudioProbe() ) t.push_back("AudioProbe");
+        if ( buffer.sink() ) t.push_back("Buffer Sink");
+        else if ( buffer.source() ) t.push_back("Buffer Source");
+        else if ( buffer.any() ) t.push_back("Buffer Component");
 
+        if ( midi.sink() ) t.push_back("MIDI Input");
+        else if ( midi.source() ) t.push_back("MIDI Generator");
+        else if ( midi.any() ) t.push_back("MIDI Component");
+
+        if ( modulator ) t.push_back("Modulator");
         return t ;
     }
 };
