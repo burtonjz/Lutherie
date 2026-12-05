@@ -31,8 +31,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::Oscillator,
                 .modulatableParameters = {ParameterType::AMPLITUDE, ParameterType::FREQUENCY},
                 .controllableParameters = {ParameterType::WAVEFORM, ParameterType::AMPLITUDE, ParameterType::FREQUENCY},
-                .numSignalOutputs = 1,
-                .canModulate = true
+                .audio = {0, 1},
+                .modulator = true
             }
         },
         {
@@ -42,9 +42,9 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::PolyOscillator,
                 .modulatableParameters = {ParameterType::AMPLITUDE, ParameterType::FREQUENCY, ParameterType::PHASE}, // modulatable params
                 .controllableParameters = {ParameterType::DETUNE, ParameterType::WAVEFORM}, //control params
-                .numSignalOutputs = 1, 
-                .numMidiInputs = 1,
-                .canModulate = false
+                .audio = {0, 1}, 
+                .midi = {1, 0},
+                .modulator = false
             }
         },
         {
@@ -54,9 +54,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::LinearFader,
                 .modulatableParameters = {ParameterType::ATTACK, ParameterType::RELEASE},
                 .controllableParameters = {ParameterType::ATTACK, ParameterType::RELEASE},
-                .numMidiInputs = 1,
-                .numMidiOutputs = 1,
-                .canModulate = true
+                .midi = {1, 1},
+                .modulator = true
             }
         },
         {
@@ -66,9 +65,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::ADSREnvelope,
                 .modulatableParameters = {ParameterType::ATTACK, ParameterType::DECAY, ParameterType::SUSTAIN, ParameterType::RELEASE},
                 .controllableParameters = {ParameterType::ATTACK, ParameterType::DECAY, ParameterType::SUSTAIN, ParameterType::RELEASE, ParameterType::TRIGGER},
-                .numMidiInputs = 1,
-                .numMidiOutputs = 1,
-                .canModulate = true
+                .midi = {1, 1},
+                .modulator = true
             }
         },
         {
@@ -77,9 +75,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .name = "Midi Filter",
                 .type = ComponentType::MidiFilter,
                 .collection = CollectionDescriptor::Independent(ParameterType::MIDI),
-                .numMidiInputs = 1,
-                .numMidiOutputs = 1,
-                .canModulate = false
+                .midi = {1, 1},
+                .modulator = false
             }
         },
         {
@@ -89,9 +86,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::BiquadFilter,
                 .modulatableParameters = {ParameterType::FREQUENCY,ParameterType::BANDWIDTH, ParameterType::Q_FACTOR, ParameterType::SHELF, ParameterType::GAIN},
                 .controllableParameters = {ParameterType::FILTER_TYPE, ParameterType::FREQUENCY,ParameterType::BANDWIDTH, ParameterType::Q_FACTOR, ParameterType::SHELF, ParameterType::GAIN},
-                .numSignalInputs = 1,
-                .numSignalOutputs = 1,
-                .canModulate = true
+                .audio = {1, 1},
+                .modulator = true
             }
         },
         {
@@ -106,7 +102,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                     ParameterType::START, 
                     ParameterType::END 
                 }),
-                .numMidiOutputs = 1,
+                .midi = {0, 1}
             }
         },
         {
@@ -114,8 +110,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "Monophonic Filter",
                 .type = ComponentType::MonophonicFilter,
-                .numMidiInputs = 1,
-                .numMidiOutputs = 1,
+                .midi = {1, 1}
             }
         },
         {
@@ -125,8 +120,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::Delay,
                 .modulatableParameters = {ParameterType::DELAY},
                 .controllableParameters = {ParameterType::DELAY},
-                .numSignalInputs = 1,
-                .numSignalOutputs = 1,
+                .audio = {1, 1}
             }
         },
         {
@@ -136,8 +130,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::Multiply,
                 .modulatableParameters = {ParameterType::SCALAR},
                 .controllableParameters = {ParameterType::SCALAR},
-                .numSignalInputs = 1,
-                .numSignalOutputs = 1,
+                .audio = {1, 1}
             }
         },
         {
@@ -145,7 +138,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "Spectrum Analyzer",
                 .type = ComponentType::SpectrumAnalyzer,
-                .numSignalInputs = 1,
+                .audio = {1, 0}
             }
         },
         {
@@ -153,7 +146,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "Oscilloscope",
                 .type = ComponentType::Oscilloscope,
-                .numSignalInputs = 1,
+                .audio = {1, 0}
             }
         },
         {
@@ -163,8 +156,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::Panner,
                 .modulatableParameters = {ParameterType::PAN},
                 .controllableParameters = {ParameterType::PAN},
-                .numSignalInputs = 1,
-                .numSignalOutputs = 2,
+                .audio = {1,2}
             }
         },
         {
@@ -172,8 +164,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "File Buffer",
                 .type = ComponentType::FileBuffer,
-                .numBufferOutputs = 2,
-                .hasFile = true 
+                .buffer = {0, 2},
+                .fileOwner = true 
             }
         },
         {
@@ -183,9 +175,9 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .type = ComponentType::BufferStreamer,
                 .modulatableParameters = {ParameterType::PLAYBACK_RATE},
                 .controllableParameters = {ParameterType::STATUS, ParameterType::LOOP, ParameterType::PLAYBACK_RATE},
-                .numSignalOutputs = 1,
-                .numBufferInputs = 1,
-                .numMidiInputs = 1
+                .audio = {0, 1},
+                .buffer = {1, 0},
+                .midi = {1, 0}
             }
         },
         {
@@ -194,8 +186,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .name = "Buffer Chopper",
                 .type = ComponentType::Chopper,
                 .collection = CollectionDescriptor::Grouped(ParameterType::SAMPLE, 2, 1),
-                .numBufferInputs = 1,
-                .numBufferOutputs = 1,
+                .buffer = {1, 1},
                 .allowMultipleBufferConnections = false
             }
         },
@@ -204,8 +195,7 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
             {
                 .name = "Buffer Reverser",
                 .type = ComponentType::BufferReverser,
-                .numBufferInputs = 1,
-                .numBufferOutputs = 1,
+                .buffer = {1, 1},
                 .allowMultipleBufferConnections = false
             }
         },
@@ -215,8 +205,8 @@ const std::unordered_map<ComponentType, ComponentDescriptor>& ComponentRegistry:
                 .name = "Stream Recorder",
                 .type = ComponentType::StreamRecorder,
                 .controllableParameters = {ParameterType::RECORD},
-                .numSignalInputs = 1,
-                .numBufferOutputs = 1
+                .audio = {1, 0},
+                .buffer = {0, 1}
             }
         }
     };
