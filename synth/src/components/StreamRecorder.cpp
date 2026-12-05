@@ -21,7 +21,6 @@
 #include "capabilities/AudioProbe.hpp" // IWYU pragma: keep
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 
-#include "meta/ComponentRegistry.hpp"
 #include "api/StreamingApiHandler.hpp"
 #include "config/Config.hpp"
 
@@ -38,7 +37,7 @@ StreamRecorder::StreamRecorder(int id, [[maybe_unused]] StreamRecorderConfig):
 {
     addCapability<Capability::BufferIO>(*this, 0, 1);
 
-    size_t inputs = ComponentRegistry::getComponentDescriptor(componentType()).numSignalInputs ;
+    size_t inputs = 1 ;
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
     addCapability<Capability::AudioProbe>(
         nodeContext(), *this, 
@@ -73,7 +72,7 @@ void StreamRecorder::processBuffer(){
     // this is a no-op, buffer is filled during analysis, buffer is sent downstream on parameter change
 }
 
-void StreamRecorder::onParameterChanged(ParameterType p, uint16_t slot){
+void StreamRecorder::onParameterChanged(ParameterType, uint16_t){
     bool recording = record_.value();
 
     if ( recording ){

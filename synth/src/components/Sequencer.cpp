@@ -52,7 +52,7 @@ Sequencer::Sequencer(int id, SequencerConfig):
 
     const auto& cd = ComponentRegistry
         ::getComponentDescriptor(componentType())
-        .getCollection();
+        .collectionDescriptor();
 
     params.addCollection(cd);
 

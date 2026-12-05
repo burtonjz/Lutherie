@@ -40,7 +40,7 @@ public:
     MidiFilter(int id, MidiFilterConfig cfg);
 
 private:
-    bool passNote(uint8_t midi) const ;
+    bool passNote(uint8_t midi);
 };
 
 #endif // __MIDI_FILTER_HPP_

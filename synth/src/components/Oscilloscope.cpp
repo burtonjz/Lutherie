@@ -20,7 +20,6 @@
 #include "capabilities/AudioProbe.hpp" // IWYU pragma: keep
 
 #include "config/Config.hpp"
-#include "meta/ComponentRegistry.hpp"
 
 #include <spdlog/spdlog.h>
 
@@ -37,7 +36,7 @@ Oscilloscope::Oscilloscope(int id, OscilloscopeConfig):
     silenceThreshold_(Config::get<double>("analysis.oscilloscope.silence_threshold").value()),
     prevWindow_()
 {
-    size_t inputs = ComponentRegistry::getComponentDescriptor(componentType()).numSignalInputs ;
+    size_t inputs = 1 ;
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
 
     addCapability<Capability::AudioProbe>(

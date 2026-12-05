@@ -19,7 +19,6 @@
 #include "capabilities/AudioProbe.hpp" // IWYU pragma: keep
 #include "api/StreamingApiHandler.hpp"
 #include "config/Config.hpp"
-#include "meta/ComponentRegistry.hpp"
 
 #include <kissfft/kiss_fft.h>
 #include <spdlog/spdlog.h>
@@ -50,7 +49,7 @@ SpectrumAnalyzer::SpectrumAnalyzer(int id, SpectrumAnalyzerConfig):
         );
     }
 
-    size_t inputs = ComponentRegistry::getComponentDescriptor(componentType()).numSignalInputs ;
+    size_t inputs = 1 ;
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
 
     addCapability<Capability::AudioProbe>(

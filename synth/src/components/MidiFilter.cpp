@@ -31,9 +31,9 @@ void MidiFilter::handleKeyReleased(MidiNote note, size_t ch){
     if ( passNote(note.note()) ) push(std::move(note), ch);
 }
 
-bool MidiFilter::passNote(uint8_t midi) const {
+bool MidiFilter::passNote(uint8_t midi){
     for ( size_t i = 0 ; i < midiValue_.slotCount(); ++i ){
-        if ( midiValue_.slotValue<ParameterType::MIDI>(i) == midi ){
+        if ( midiValue_.createBoundSlot<ParameterType::MIDI>(i).modulatedValue() == midi ){
             return true ;
         } 
     }
