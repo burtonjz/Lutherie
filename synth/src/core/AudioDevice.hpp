@@ -18,16 +18,17 @@
 #ifndef AUDIO_DEVICE_HPP_
 #define AUDIO_DEVICE_HPP_
 
-#include <deque>
+#include "core/Device.hpp"
+#include "containers/LockFreeRingBuffer.hpp"
+#include "types/ConnectionEndpoint.hpp"
+
 #include <rtaudio/RtAudio.h>
+#include <deque>
 #include <cstdint>
 #include <optional>
 #include <samplerate.h>
 
-#include "containers/LockFreeRingBuffer.hpp"
-#include "types/ConnectionEndpoint.hpp"
-
-class AudioDevice {
+class AudioDevice : public Device {
 public:
     enum Type { DAC, ADC, ADAC };
 

@@ -22,7 +22,6 @@
 #include "interfaces/FileListener.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
-#include "configs/FileBufferConfig.hpp"
 #include <sndfile.h>
 
 class FileBuffer : 
@@ -37,7 +36,7 @@ private:
     size_t sampleRate_ ;
 
 public:
-    FileBuffer(int id, FileBufferConfig cfg);
+    FileBuffer(int id);
 
     FileBuffer(const FileBuffer&) = delete ;
     FileBuffer& operator=(const FileBuffer&) = delete ;

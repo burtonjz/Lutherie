@@ -19,7 +19,7 @@
 #include "config/Config.hpp"
 #include "core/AudioEngine.hpp"
 #include "core/MidiEngine.hpp"
-#include "core/ComponentManager.hpp"
+#include "core/NodeManager.hpp"
 #include "dsp/Wavetable.hpp"
 #include "dsp/NoiseGenerator.hpp"
 #include "api/StreamingApiHandler.hpp"
@@ -193,7 +193,7 @@ void Engine::setup(){
 }
 
 void Engine::destroy(){
-    ComponentManager::instance()->reset();
+    NodeManager::instance()->reset();
     SignalController::instance()->reset();
 }
 
@@ -205,11 +205,11 @@ json Engine::serialize() const {
     json output ;
 
     // COMPONENTS
-    output["components"] = ComponentManager::instance()->serializeComponents();
+    output["components"] = NodeManager::instance()->serializeComponents();
 
     // CONNECTIONS
     std::vector<ConnectionRequest> connections ;
-    for ( auto id : ComponentManager::instance()->getints() ){
+    for ( auto id : NodeManager::instance()->getints() ){
         getComponentConnections(id, connections);
     }
     std::set<ConnectionRequest> unique(connections.begin(), connections.end());

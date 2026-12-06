@@ -27,8 +27,6 @@
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/SlotManager.hpp"
 #include "midi/MidiNote.hpp"
-
-#include "configs/PolyOscillatorConfig.hpp"
 #include "params/SlotBank.hpp"
 
 class PolyOscillator : 
@@ -63,7 +61,7 @@ private:
     PooledSlotBank* bank_ = nullptr ;
 
 public:
-    PolyOscillator(int id, PolyOscillatorConfig cfg);
+    PolyOscillator(int id);
 
     // MIDI Observer
     void onKeyPressed(const MidiNote& note) override ; 

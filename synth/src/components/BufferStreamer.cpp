@@ -21,7 +21,7 @@
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 #include "interfaces/ParameterAccessor.hpp"
 
-BufferStreamer::BufferStreamer(int id, [[maybe_unused]] BufferStreamerConfig cfg):
+BufferStreamer::BufferStreamer(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::BufferStreamer),
     BufferObserver(),

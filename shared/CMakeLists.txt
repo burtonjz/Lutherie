@@ -15,6 +15,9 @@ add_custom_target(copy_shared_resources ALL
 
 add_library(shared STATIC ${SHARED_SRC})
 
+# Ensure generated component headers exist before compilation
+add_dependencies(shared generate_component_type)
+
 if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
     target_compile_definitions(shared PUBLIC
         SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_DEBUG
@@ -29,7 +32,11 @@ else ()
     )
 endif ()
 
-target_include_directories(shared PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${SPDLOG_INCLUDE_DIRS})
+target_include_directories(shared PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${SPDLOG_INCLUDE_DIRS}
+)
+
 target_link_libraries(shared PUBLIC ${SPDLOG_LIBRARIES})
 
 install(

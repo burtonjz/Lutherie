@@ -22,7 +22,7 @@
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 #include "midi/MidiNote.hpp"
 
-LinearFader::LinearFader(int id, LinearFaderConfig):
+LinearFader::LinearFader(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::LinearFader),
     ModulationSource(

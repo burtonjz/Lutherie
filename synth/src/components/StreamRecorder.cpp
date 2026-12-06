@@ -24,7 +24,7 @@
 #include "api/StreamingApiHandler.hpp"
 #include "config/Config.hpp"
 
-StreamRecorder::StreamRecorder(int id, [[maybe_unused]] StreamRecorderConfig):
+StreamRecorder::StreamRecorder(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::StreamRecorder),
     AudioAnalyzer(

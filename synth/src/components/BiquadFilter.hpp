@@ -23,7 +23,6 @@
 #include "interfaces/ParameterAccessor.hpp"
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/ModulationSource.hpp"
-#include "configs/BiquadFilterConfig.hpp"
 #include "types/ParameterType.hpp"
 
 class BiquadFilter : 
@@ -49,7 +48,7 @@ private:
     double sampleRate_ = 0 ;
 
 public:
-    BiquadFilter(int id, BiquadFilterConfig cfg);
+    BiquadFilter(int id);
 
     BiquadFilter(const BiquadFilter&) = delete ;
     BiquadFilter& operator=(const BiquadFilter&) = delete ;

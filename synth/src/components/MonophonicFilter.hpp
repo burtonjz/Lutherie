@@ -21,7 +21,6 @@
 #include "core/Node.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
-#include "configs/MonophonicFilterConfig.hpp"
 
 #include <vector>
 
@@ -34,7 +33,7 @@ class MonophonicFilter :
         std::vector<uint8_t> noteStack_ ;
     
     public:
-        MonophonicFilter(int id, MonophonicFilterConfig cfg);
+        MonophonicFilter(int id);
 
         // MIDI PROCESSOR
         void handleKeyPressed(MidiNote note, size_t ch = 0) override ;

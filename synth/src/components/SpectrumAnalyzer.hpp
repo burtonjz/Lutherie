@@ -21,7 +21,6 @@
 #include "core/Node.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
-#include "configs/SpectrumAnalyzerConfig.hpp"
 #include <kissfft/kiss_fft.h>
 
 // forward declarations
@@ -43,7 +42,7 @@ private:
     std::vector<std::vector<float>> previous_ ;
 
 public:
-    SpectrumAnalyzer(int, SpectrumAnalyzerConfig cfg);
+    SpectrumAnalyzer(int id);
     ~SpectrumAnalyzer();
 
     SpectrumAnalyzer(const SpectrumAnalyzer&) = delete ;

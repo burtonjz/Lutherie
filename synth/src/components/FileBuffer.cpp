@@ -23,7 +23,7 @@
 #include <sndfile.h>
 #include <samplerate.h>
 
-FileBuffer::FileBuffer(int id, FileBufferConfig):
+FileBuffer::FileBuffer(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::FileBuffer),
     FileListener(),

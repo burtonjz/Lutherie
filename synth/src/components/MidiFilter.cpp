@@ -6,7 +6,7 @@
 #include "meta/CollectionDescriptor.hpp"
 #include "meta/ComponentRegistry.hpp"
 
-MidiFilter::MidiFilter(int id, [[maybe_unused]] MidiFilterConfig cfg):
+MidiFilter::MidiFilter(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::ADSREnvelope),
     MidiProcessor(),

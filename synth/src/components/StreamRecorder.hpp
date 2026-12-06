@@ -23,9 +23,7 @@
 #include "interfaces/AudioAnalyzer.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ParameterObserver.hpp"
-
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/StreamRecorderConfig.hpp"
 
 class StreamRecorder : 
     public Node,
@@ -38,7 +36,7 @@ private:
     SlotAccessor<ParameterType::RECORD> record_ ;
 
 public:
-    StreamRecorder(int id, StreamRecorderConfig cfg);
+    StreamRecorder(int id);
 
     // Audio Analyzer
     size_t analyze(

@@ -18,9 +18,6 @@
 #ifndef BUFFER_STREAMER_HPP_
 #define BUFFER_STREAMER_HPP_
 
-
-#include "configs/BufferStreamerConfig.hpp"
-
 #include "core/Node.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/BufferObserver.hpp"
@@ -46,7 +43,7 @@ private:
     double midiVelocity_ = 1.0 ;
 
 public:
-    BufferStreamer(int id, BufferStreamerConfig cfg);
+    BufferStreamer(int id);
 
     BufferStreamer(const BufferStreamer&) = delete ;
     BufferStreamer& operator=(const BufferStreamer&) = delete ;

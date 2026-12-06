@@ -23,7 +23,6 @@
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ModulationSource.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/ADSREnvelopeConfig.hpp"
 #include "types/ParameterType.hpp"
 
 
@@ -42,7 +41,7 @@ private:
     SlotAccessor<ParameterType::TRIGGER> trigger_ ;
 
 public:
-    ADSREnvelope(int id, ADSREnvelopeConfig cfg);
+    ADSREnvelope(int id);
 
     ADSREnvelope(const ADSREnvelope&) = delete ;
     ADSREnvelope& operator=(const ADSREnvelope&) = delete ;

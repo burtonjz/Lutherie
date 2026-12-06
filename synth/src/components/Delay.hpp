@@ -22,11 +22,8 @@
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/DelayConfig.hpp"
 #include "types/ParameterType.hpp"
-
 #include "containers/DelayBuffer.hpp"
-
 
 class Delay : 
     public Node,
@@ -34,13 +31,14 @@ class Delay :
     public AudioProcessor
 {
 private:
-    int maxDelaySeconds_ ;
+    static constexpr int MAX_DELAY_SECONDS = 4.0 ;
+
     DelayBuffer buffer_ ;
 
     SlotAccessor<ParameterType::DELAY> delay_ ;
 
 public:
-    Delay(int id, DelayConfig cfg);
+    Delay(int id);
 
     Delay(const Delay&) = delete ;
     Delay& operator=(const Delay&) = delete ;

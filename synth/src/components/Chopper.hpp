@@ -23,7 +23,7 @@
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/ChopperConfig.hpp"
+
 class Chopper : 
     public Node,
     public ComponentInfo,
@@ -36,7 +36,7 @@ private:
     SlotAccessor<ParameterType::SAMPLE> end_ ;
 
 public:
-    Chopper(int id, ChopperConfig cfg);
+    Chopper(int id);
 
     Chopper(const Chopper&) = delete ;
     Chopper& operator=(const Chopper&) = delete ;

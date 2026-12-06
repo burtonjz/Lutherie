@@ -23,7 +23,7 @@
 #include <kissfft/kiss_fft.h>
 #include <spdlog/spdlog.h>
 
-SpectrumAnalyzer::SpectrumAnalyzer(int id, SpectrumAnalyzerConfig):
+SpectrumAnalyzer::SpectrumAnalyzer(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::SpectrumAnalyzer),
     AudioAnalyzer(

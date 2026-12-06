@@ -23,7 +23,7 @@
 
 #include "dsp/NoiseGenerator.hpp"
 
-Oscillator::Oscillator(int id, OscillatorConfig):
+Oscillator::Oscillator(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Oscillator),
     AudioProcessor(),
@@ -55,7 +55,7 @@ Oscillator::Oscillator(int id, OscillatorConfig):
 
 void Oscillator::onPrepare(AudioContext ctx){
     sampleRate_ = ctx.sampleRate ;
-    auto* params = getCapability<Capability::Parameters>();
+    auto* params = capability<Capability::Parameters>();
     params->setLimits(ParameterType::FREQUENCY, {0.0, sampleRate_ * 0.495} );
 }
 

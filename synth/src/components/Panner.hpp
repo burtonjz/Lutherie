@@ -22,7 +22,6 @@
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/PannerConfig.hpp"
 #include "types/ParameterType.hpp"
 
 class Panner :
@@ -34,7 +33,7 @@ private:
     SlotAccessor<ParameterType::PAN> pan_ ;
 
 public:
-    Panner(int id, PannerConfig cfg);
+    Panner(int id);
 
     Panner(const Panner&) = delete ;
     Panner& operator=(const Panner&) = delete ;

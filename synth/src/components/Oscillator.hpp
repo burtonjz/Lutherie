@@ -24,7 +24,6 @@
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ModulationSource.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/OscillatorConfig.hpp"
 
 class Oscillator : 
     public Node,
@@ -44,7 +43,7 @@ private:
     
 
 public:
-    Oscillator(int id, OscillatorConfig cfg);
+    Oscillator(int id);
 
     Oscillator(const Oscillator&) = delete ;
     Oscillator& operator=(const Oscillator&) = delete ;

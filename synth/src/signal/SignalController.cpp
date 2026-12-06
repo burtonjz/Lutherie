@@ -18,7 +18,7 @@
 #include "signal/SignalController.hpp"
 #include "core/AudioEngine.hpp"
 #include "core/AudioDevice.hpp"
-#include "core/ComponentManager.hpp"
+#include "core/NodeManager.hpp"
 #include "requests/ConnectionRequest.hpp"
 #include "types/ConnectionEndpoint.hpp"
 #include "types/NodeType.hpp"
@@ -40,7 +40,7 @@ bool SignalController::handleConnection(const ConnectionRequest& req){
     const bool outIsComponent = inbound.type() == NodeType::COMPONENT ;
 
     AudioIO* cIn = inIsComponent
-        ? ComponentManager::instance()->getSignalComponent(outbound.id())
+        ? NodeManager::instance()->getSignalComponent(outbound.id())
         : nullptr ;
 
     if ( inIsComponent && !cIn ){
@@ -49,7 +49,7 @@ bool SignalController::handleConnection(const ConnectionRequest& req){
     }
 
     AudioIO* cOut = outIsComponent
-        ? ComponentManager::instance()->getSignalComponent(outbound.id())
+        ? NodeManager::instance()->getSignalComponent(outbound.id())
         : nullptr ;
 
     if ( outIsComponent && !cOut ){
@@ -213,8 +213,8 @@ void SignalController::processSignalChain(){
 }
 
 void SignalController::clearBuffer(){
-    for ( auto id : ComponentManager::instance()->getSignalints() ){
-        auto m = ComponentManager::instance()->getSignalComponent(id);
+    for ( auto id : NodeManager::instance()->getSignalints() ){
+        auto m = NodeManager::instance()->getSignalComponent(id);
         if ( m->isGenerative()){
             m->clearBuffer();
         }

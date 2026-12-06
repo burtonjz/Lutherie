@@ -23,7 +23,6 @@
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ModulationSource.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/LinearFaderConfig.hpp"
 
 class LinearFader : 
     public Node,
@@ -38,7 +37,7 @@ private:
 public:
     const static ComponentType staticType ;
 
-    LinearFader(int id, LinearFaderConfig cfg);
+    LinearFader(int id);
 
     LinearFader(const LinearFader&) = delete ;
     LinearFader& operator=(const LinearFader&) = delete ;

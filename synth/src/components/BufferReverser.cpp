@@ -21,7 +21,7 @@
 #include "status/BufferStatus.hpp"
 #include "types/NodeType.hpp"
 
-BufferReverser::BufferReverser(int id, [[maybe_unused]] BufferReverserConfig cfg):
+BufferReverser::BufferReverser(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::BufferReverser),
     BufferProcessor()

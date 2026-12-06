@@ -22,7 +22,6 @@
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/MultiplyConfig.hpp"
 #include "types/ParameterType.hpp"
 
 #include <nlohmann/json.hpp>
@@ -38,7 +37,7 @@ private:
     SlotAccessor<ParameterType::SCALAR> scalar_ ;
 
 public:
-    Multiply(int id, MultiplyConfig cfg);
+    Multiply(int id);
     
     Multiply(const Multiply&) = delete ;
     Multiply& operator=(const Multiply&) = delete ;

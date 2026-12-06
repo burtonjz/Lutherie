@@ -15,20 +15,22 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __COMPONENT_FACTORY_HPP_
-#define __COMPONENT_FACTORY_HPP_
+#ifndef __COMPONENT_TYPE_HPP_
+#define __COMPONENT_TYPE_HPP_
 
-#include "core/ComponentManager.hpp"
-#include "types/ComponentType.hpp"
+// X-Macro for components
+#define COMPONENT_TYPE_LIST \
+//GENERATE HERE//
 
-#include <string>
-#include <nlohmann/json.hpp>
-
-using json = nlohmann::json ;
-
-class ComponentFactory {
-public:
-    static int createFromJson(ComponentType type, const std::string& name, const json& j );
+enum class ComponentType {
+    #define X(name) \
+        name,
+    COMPONENT_TYPE_LIST
+    #undef X
+    Unknown,
+    N_COMPONENTS
 };
 
-#endif // __COMPONENT_FACTORY_HPP_
+constexpr int N_COMPONENT_TYPES = static_cast<int>(ComponentType::N_COMPONENTS) - 1 ;
+
+#endif // __COMPONENT_TYPE_HPP_

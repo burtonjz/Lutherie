@@ -42,3 +42,8 @@ NodeContext Node::nodeContext() const {
 Capability::Flags Node::capabilities() const {
     return flags_ ;
 }
+
+Capability* Node::capability(Capability::Flags flag) const {
+    assert(Capability::isSingleFlag(flag));
+    return capabilities_[Capability::index(flag)].get();
+}

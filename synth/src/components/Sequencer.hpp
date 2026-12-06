@@ -23,7 +23,6 @@
 #include "interfaces/ParameterAccessor.hpp"
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/MidiProcessor.hpp"
-#include "configs/SequencerConfig.hpp"
 
 class Sequencer :
     public Node,
@@ -46,7 +45,7 @@ private:
     bool  lastStatus_ ;
 
 public:
-    Sequencer(int id, SequencerConfig cfg);
+    Sequencer(int id);
 
     // Midi Processor
     void onTick(float dt) override ;

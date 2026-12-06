@@ -20,24 +20,24 @@
 
 // X-Macro for components
 #define COMPONENT_TYPE_LIST \
-    X(Oscillator) \
-    X(PolyOscillator) \
-    X(BiquadFilter) \
-    X(LinearFader) \
     X(ADSREnvelope) \
-    X(MidiFilter) \
-    X(Sequencer) \
-    X(MonophonicFilter) \
-    X(Delay) \
-    X(Multiply) \
-    X(SpectrumAnalyzer) \
-    X(Oscilloscope) \
-    X(Panner) \
-    X(FileBuffer) \
+    X(BiquadFilter) \
+    X(BufferReverser) \
     X(BufferStreamer) \
     X(Chopper) \
-    X(BufferReverser) \
-    X(StreamRecorder)
+    X(Delay) \
+    X(FileBuffer) \
+    X(LinearFader) \
+    X(MidiFilter) \
+    X(MonophonicFilter) \
+    X(Multiply) \
+    X(Oscillator) \
+    X(Oscilloscope) \
+    X(Panner) \
+    X(PolyOscillator) \
+    X(Sequencer) \
+    X(SpectrumAnalyzer) \
+    X(StreamRecorder) \
 
 enum class ComponentType {
     #define X(name) \
@@ -49,16 +49,5 @@ enum class ComponentType {
 };
 
 constexpr int N_COMPONENT_TYPES = static_cast<int>(ComponentType::N_COMPONENTS) - 1 ;
-
-// Define a converter from the enum to the actual type. 
-// must be defined in synth/configs/
-template <ComponentType Type> struct ComponentTypeTraits ;
-
-// helper aliases
-template<ComponentType Type>
-using ComponentType_t = typename ComponentTypeTraits<Type>::type ;
-
-template<ComponentType Type>
-using ComponentConfig_t = typename ComponentTypeTraits<Type>::config ;
 
 #endif // __COMPONENT_TYPE_HPP_

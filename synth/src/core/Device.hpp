@@ -15,27 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef SPECTRUM_ANALYZER_CONFIG_HPP_
-#define SPECTRUM_ANALYZER_CONFIG_HPP_
+#ifndef DEVICE_HPP_
+#define DEVICE_HPP_
 
-#include "types/ComponentType.hpp"
-#include <nlohmann/json.hpp>
-
-
-using json = nlohmann::json ;
-
-// forward declare class
-class SpectrumAnalyzer ;
-
-// define default configuration
-struct SpectrumAnalyzerConfig {
-    bool enabled = true ;
+class Device {
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SpectrumAnalyzerConfig, enabled) // macro to serialize/deserialize json <-> structs
-
-template <> struct ComponentTypeTraits<ComponentType::SpectrumAnalyzer>{ 
-    using type = SpectrumAnalyzer ;
-    using config = SpectrumAnalyzerConfig ;
-};
-#endif // SPECTRUM_ANALYZER_CONFIG_HPP_
+#endif // DEVICE_HPP_

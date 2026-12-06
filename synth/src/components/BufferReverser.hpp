@@ -18,7 +18,6 @@
 #ifndef BUFFER_REVERSER_HPP_
 #define BUFFER_REVERSER_HPP_
 
-#include "configs/BufferReverserConfig.hpp"
 #include "core/Node.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
@@ -30,7 +29,7 @@ class BufferReverser :
 {
     
 public:
-    BufferReverser(int id, BufferReverserConfig cfg);
+    BufferReverser(int id);
 
     BufferReverser(const BufferReverser&) = delete ;
     BufferReverser& operator=(const BufferReverser&) = delete ;

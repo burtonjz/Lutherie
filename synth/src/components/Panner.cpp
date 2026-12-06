@@ -19,7 +19,7 @@
 #include "capabilities/AudioIO.hpp"    // IWYU pragma: keep
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 
-Panner::Panner(int id, PannerConfig):
+Panner::Panner(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Panner),
     AudioProcessor(),

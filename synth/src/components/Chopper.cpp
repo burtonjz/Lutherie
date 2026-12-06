@@ -21,7 +21,7 @@
 #include "meta/ComponentRegistry.hpp"
 #include "types/ComponentType.hpp"
 
-Chopper::Chopper(int id, ChopperConfig):
+Chopper::Chopper(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Chopper),
     BufferProcessor(),

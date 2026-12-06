@@ -22,7 +22,7 @@
 #include "interfaces/ComponentInfo.hpp"
 #include "types/ComponentType.hpp"
 
-Multiply::Multiply(int id, MultiplyConfig):
+Multiply::Multiply(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Multiply),
     AudioProcessor(),

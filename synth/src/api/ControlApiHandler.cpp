@@ -381,7 +381,7 @@ json ControlApiHandler::addComponent(const json& request){
     name = response.at("name");
     type = ComponentRegistry::getComponentDescriptor(name).type ;
 
-    int id = ComponentFactory::createFromJson(type, name, getDefaultConfig(type));
+    int id = ComponentFactory::createFromJson(type, getDefaultConfig(type));
     response["componentId"] = id ;
 
     return response ;
@@ -393,7 +393,7 @@ json ControlApiHandler::removeComponent(const json& request){
 
     id = response.at("componentId");
     
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error("component not found.");
     }
@@ -413,7 +413,7 @@ json ControlApiHandler::removeComponent(const json& request){
         throw std::runtime_error("at least one component connection could not be removed.");
     }
 
-    ComponentManager::instance()->remove(id);
+    NodeManager::instance()->remove(id);
     return response ;    
 }
 
@@ -422,12 +422,12 @@ json ControlApiHandler::syncComponent(const json& request){
 
     int componentId = response.at("componentId");
     
-    auto c = ComponentManager::instance()->getRaw(componentId);
+    auto c = NodeManager::instance()->getRaw(componentId);
     if ( !c ){
         throw std::runtime_error(fmt::format("could not find component with id {}", componentId));
     }
 
-    response["data"] = ComponentManager::instance()->serializeComponent(c);
+    response["data"] = NodeManager::instance()->serializeComponent(c);
     return response ;
 }
 
@@ -461,7 +461,7 @@ json ControlApiHandler::getParameter(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -478,7 +478,7 @@ json ControlApiHandler::setParameter(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -501,7 +501,7 @@ json ControlApiHandler::getParameterDefault(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
     
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -518,7 +518,7 @@ json ControlApiHandler::setParameterDefault(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -538,7 +538,7 @@ json ControlApiHandler::getParameterValueRange(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -557,7 +557,7 @@ json ControlApiHandler::setParameterValueRange(const json& request){
     int id = response.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -581,7 +581,7 @@ json ControlApiHandler::resetParameter(const json& request){
     int id = request.at("componentId");
     ParameterType param = stringToParameter(response.at("parameter"));
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -597,7 +597,7 @@ json ControlApiHandler::parseCollectionRequest(const json& request){
     json response = request ;
     int id = request.at("componentId");
 
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id = {} not found for parameter request",
@@ -885,7 +885,7 @@ json ControlApiHandler::getModulationStrategy(const json& request){
     ParameterType p = stringToParameter(request.at("parameter"));
     json response = request ;
 
-    auto component = ComponentManager::instance()->getRaw(id);
+    auto component = NodeManager::instance()->getRaw(id);
     if (!component){
         throw std::runtime_error(fmt::format(
             "Could not find component with id = {}",
@@ -914,7 +914,7 @@ json ControlApiHandler::setModulationStrategy(const json& request){
     ModulationStrategy s = static_cast<ModulationStrategy>(request.at("strategy"));
     json response = request ;
 
-    auto component = ComponentManager::instance()->getRaw(id);
+    auto component = NodeManager::instance()->getRaw(id);
     if (!component){
         throw std::runtime_error(fmt::format(
             "Could not find component with id = {}",
@@ -941,7 +941,7 @@ json ControlApiHandler::getModulationDepth(const json& request){
     int id = request.at("componentId");
     ParameterType p = stringToParameter(request.at("parameter"));
 
-    auto component = ComponentManager::instance()->getRaw(id);
+    auto component = NodeManager::instance()->getRaw(id);
     if ( !component ){
         throw std::runtime_error(fmt::format(
             "Could not find component with id = {}",
@@ -972,7 +972,7 @@ json ControlApiHandler::setModulationDepth(const json& request){
     double depth = request.at("depth");
     json response = request ;
 
-    auto component = ComponentManager::instance()->getRaw(id);
+    auto component = NodeManager::instance()->getRaw(id);
     if (!component){
         throw std::runtime_error(fmt::format("Could not find component with id = {}", id));
     }
@@ -996,7 +996,7 @@ json ControlApiHandler::getFilePath(const json& request){
     json response = request ;
     int id = response.at("componentId");
 
-    FileComponent* c = ComponentManager::instance()->getFileComponent(id);
+    FileComponent* c = NodeManager::instance()->getFileComponent(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "File component with id {} not found",
@@ -1014,7 +1014,7 @@ json ControlApiHandler::setFilePath(const json& request){
     int id = response.at("componentId");
     std::string path = response.at("path");
 
-    FileComponent* c = ComponentManager::instance()->getFileComponent(id);
+    FileComponent* c = NodeManager::instance()->getFileComponent(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "File component with id {} not found",
@@ -1031,7 +1031,7 @@ json ControlApiHandler::saveBuffer(const json& request){
     int id = response.at("componentId");
     std::string path = response.at("path");
 
-    BufferIO* c = ComponentManager::instance()->getBufferComponent(id);
+    BufferIO* c = NodeManager::instance()->getBufferComponent(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Buffer component with id {} not found",
@@ -1049,7 +1049,7 @@ json ControlApiHandler::getBufferData(const json& request){
     size_t channel = response.at("channel");
 
 
-    BufferIO* c = ComponentManager::instance()->getBufferComponent(id);
+    BufferIO* c = NodeManager::instance()->getBufferComponent(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Buffer component with id {} not found",
@@ -1094,7 +1094,7 @@ json ControlApiHandler::getMidiControl(const json& request){
     int id = request.at("componentId");
     ParameterType p = stringToParameter(request.at("parameter"));
 
-    BaseComponent* c = ComponentManager::instance()->getRaw(id);
+    BaseComponent* c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id {} not found",
@@ -1123,7 +1123,7 @@ json ControlApiHandler::setMidiControl(const json& request){
     ParameterType p = stringToParameter(request.at("parameter"));
     uint8_t ctrl = request.at("value");
 
-    BaseComponent* c = ComponentManager::instance()->getRaw(id);
+    BaseComponent* c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         throw std::runtime_error(fmt::format(
             "Component with id {} not found",
@@ -1247,7 +1247,7 @@ bool ControlApiHandler::loadCreateComponentSetParameters(int id, const json& par
 }
 
 bool ControlApiHandler::loadCreateComponentSetCollection(int id, const json& collection){
-    auto c = ComponentManager::instance()->getRaw(id);
+    auto c = NodeManager::instance()->getRaw(id);
     if ( !c ){
         SPDLOG_ERROR("cannot process collection request for a component that doesn't exist");
         return false ;

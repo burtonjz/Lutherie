@@ -21,7 +21,6 @@
 #include "core/Node.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
-#include "configs/OscilloscopeConfig.hpp"
 
 class Oscilloscope : 
     public Node,
@@ -37,7 +36,7 @@ private:
     std::vector<std::vector<float>> prevWindow_ ;
 
 public:
-    Oscilloscope(int, OscilloscopeConfig cfg);
+    Oscilloscope(int id);
     ~Oscilloscope() = default ;
 
     Oscilloscope(const Oscilloscope&) = delete ;

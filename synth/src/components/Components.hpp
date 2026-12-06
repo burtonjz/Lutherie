@@ -18,23 +18,103 @@
 #ifndef __HPP_ALL_COMPONENTS_
 #define __HPP_ALL_COMPONENTS_
 
-#include "components/PolyOscillator.hpp"
-#include "components/StreamRecorder.hpp"
-#include "components/LinearFader.hpp"
-#include "components/Oscillator.hpp"
+#include "types/ComponentType.hpp"
+
+template <ComponentType Type> 
+struct ComponentTypeTraits ;
+
+template<ComponentType Type>
+using ComponentType_t = typename ComponentTypeTraits<Type>::type ;
+
 #include "components/ADSREnvelope.hpp"
-#include "components/BufferReverser.hpp"
-#include "components/MonophonicFilter.hpp"
-#include "components/Multiply.hpp"
-#include "components/SpectrumAnalyzer.hpp"
-#include "components/FileBuffer.hpp"
-#include "components/BufferStreamer.hpp"
-#include "components/Chopper.hpp"
-#include "components/Delay.hpp"
-#include "components/Panner.hpp"
-#include "components/MidiFilter.hpp"
-#include "components/Sequencer.hpp"
+template <> struct ComponentTypeTraits<ComponentType::ADSREnvelope> {
+    using type = ADSREnvelope;
+};
+
 #include "components/BiquadFilter.hpp"
+template <> struct ComponentTypeTraits<ComponentType::BiquadFilter> {
+    using type = BiquadFilter;
+};
+
+#include "components/BufferReverser.hpp"
+template <> struct ComponentTypeTraits<ComponentType::BufferReverser> {
+    using type = BufferReverser;
+};
+
+#include "components/BufferStreamer.hpp"
+template <> struct ComponentTypeTraits<ComponentType::BufferStreamer> {
+    using type = BufferStreamer;
+};
+
+#include "components/Chopper.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Chopper> {
+    using type = Chopper;
+};
+
+#include "components/Delay.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Delay> {
+    using type = Delay;
+};
+
+#include "components/FileBuffer.hpp"
+template <> struct ComponentTypeTraits<ComponentType::FileBuffer> {
+    using type = FileBuffer;
+};
+
+#include "components/LinearFader.hpp"
+template <> struct ComponentTypeTraits<ComponentType::LinearFader> {
+    using type = LinearFader;
+};
+
+#include "components/MidiFilter.hpp"
+template <> struct ComponentTypeTraits<ComponentType::MidiFilter> {
+    using type = MidiFilter;
+};
+
+#include "components/MonophonicFilter.hpp"
+template <> struct ComponentTypeTraits<ComponentType::MonophonicFilter> {
+    using type = MonophonicFilter;
+};
+
+#include "components/Multiply.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Multiply> {
+    using type = Multiply;
+};
+
+#include "components/Oscillator.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Oscillator> {
+    using type = Oscillator;
+};
+
 #include "components/Oscilloscope.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Oscilloscope> {
+    using type = Oscilloscope;
+};
+
+#include "components/Panner.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Panner> {
+    using type = Panner;
+};
+
+#include "components/PolyOscillator.hpp"
+template <> struct ComponentTypeTraits<ComponentType::PolyOscillator> {
+    using type = PolyOscillator;
+};
+
+#include "components/Sequencer.hpp"
+template <> struct ComponentTypeTraits<ComponentType::Sequencer> {
+    using type = Sequencer;
+};
+
+#include "components/SpectrumAnalyzer.hpp"
+template <> struct ComponentTypeTraits<ComponentType::SpectrumAnalyzer> {
+    using type = SpectrumAnalyzer;
+};
+
+#include "components/StreamRecorder.hpp"
+template <> struct ComponentTypeTraits<ComponentType::StreamRecorder> {
+    using type = StreamRecorder;
+};
+
 
 #endif // __HPP_ALL_COMPONENTS_

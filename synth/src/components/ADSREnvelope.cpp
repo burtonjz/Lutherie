@@ -26,7 +26,7 @@
 #include "types/MonophonicTriggerType.hpp"
 #include "types/ParameterType.hpp"
 
-ADSREnvelope::ADSREnvelope(int id, ADSREnvelopeConfig):
+ADSREnvelope::ADSREnvelope(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::ADSREnvelope),
     ModulationSource(

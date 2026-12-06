@@ -18,19 +18,26 @@
 #ifndef CONNECTION_MANAGER_HPP_
 #define CONNECTION_MANAGER_HPP_
 
-// forward declarations
-class ConnectionRequest ;
+#include "requests/ConnectionRequest.hpp"
 
-// THINGS TO CAPTURE IN HERE
-// modulation:
-// std::set<ModulationTarget>& getModulationTargets(){
-//         return modulated_ ;
-//     }
-// 
+// forward declarations
+class Node ;
+
 class ConnectionManager {
 private:
-
+    std::vector<std::unique_ptr<ConnectionRequest>> connections_ ;
+    
+    ConnectionManager();
 public:
+    static ConnectionManager* instance();
+
+    ConnectionManager(const ConnectionManager&) = delete ;
+    ConnectionManager& operator=(const ConnectionManager&) = delete ;
+    ConnectionManager(ConnectionManager&&) = delete ;
+    ConnectionManager& operator=(ConnectionManager&&) = delete ;
+
+    void onNodeRemoved(Node* node);
+
     // bool handleConnection(const ConnectionRequest& connection);
     // byId(int id, DeviceType typ);
     // bool handleMidiConnection(ConnectionRequest connection);
@@ -38,6 +45,12 @@ public:
     // void getComponentConnections(int id, std::vector<ConnectionRequest>& requests) const ;
     // bool handleModulationConnection(ConnectionRequest request);
     // bool handleBufferConnection(ConnectionRequest request);
+
+    // void getComponentConnections(int id, std::vector<ConnectionRequest>& requests) const ;
+    // void getComponentMidiConnections(int id, std::vector<ConnectionRequest>& requests) const ;
+    // void getComponentAudioConnections(int id, std::vector<ConnectionRequest>& requests) const ;
+    // void getComponentModulationConnections(int id, std::vector<ConnectionRequest>& requests) const ;
+    // void getComponentBufferConnections(int id, std::vector<ConnectionRequest>& requests) const ;
 };
 
 #endif // CONNECTION_MANAGER_HPP_

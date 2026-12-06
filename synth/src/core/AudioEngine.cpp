@@ -17,7 +17,7 @@
 
 #include "core/AudioEngine.hpp"
 #include "core/AudioDevice.hpp"
-#include "core/ComponentManager.hpp"
+#include "core/NodeManager.hpp"
 #include "signal/SignalController.hpp"
 #include "config/Config.hpp"
 #include "types/ConnectionEndpoint.hpp"
@@ -182,7 +182,7 @@ bool AudioEngine::deactivateDevice(uint32_t id){
 }
 
 void AudioEngine::getDeviceConnections(int id, std::vector<ConnectionRequest>& requests) const {
-    AudioIO* m = ComponentManager::instance()->getSignalComponent(id);
+    AudioIO* m = NodeManager::instance()->getSignalComponent(id);
     if ( !m ) return ;
 
     for ( auto dev : active_ ){
@@ -342,13 +342,13 @@ void AudioEngine::processSignal(size_t frames, int sampleRate){
     
     MidiController::instance()->processEvents();
         for (unsigned int i = 0; i < nBufferFrames; ++i){
-            ComponentManager::instance()->runParameterModulation();
+            NodeManager::instance()->runParameterModulation();
             auto [output, outputSize] = SignalController::instance()->processFrame();
             MidiController::instance()->tick(sampleDt);
             for ( unsigned int j = 0 ; j < outputSize ; ++j ){
                 *bufOutput++ = dsp::fastAtan(output[j]);
             }
         }
-    ComponentManager::instance()->flushAudioProbes();
+    NodeManager::instance()->flushAudioProbes();
 }
 

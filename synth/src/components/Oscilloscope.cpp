@@ -23,7 +23,7 @@
 
 #include <spdlog/spdlog.h>
 
-Oscilloscope::Oscilloscope(int id, OscilloscopeConfig):
+Oscilloscope::Oscilloscope(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Oscilloscope),
     AudioAnalyzer(

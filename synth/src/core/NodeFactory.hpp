@@ -15,33 +15,18 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __HPP_CONFIGS_BIQUADFILTER_
-#define __HPP_CONFIGS_BIQUADFILTER_
+#ifndef __COMPONENT_FACTORY_HPP_
+#define __COMPONENT_FACTORY_HPP_
 
+#include "core/NodeManager.hpp"
 #include "types/ComponentType.hpp"
-#include "types/FilterType.hpp"
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json ;
 
-// forward declare class
-class BiquadFilter ;
-
-// define default configuration
-struct BiquadFilterConfig {
-    FilterType filterType = FilterType::LowPass ;
-    double frequency = 1000 ;
-    double gain = 1.0 ;
-    double qFactor = 0.707 ;
-    double bandwidth = 1.0 ;
-    double shelfSlope = 2.0 ;
+class NodeFactory {
+public:
+    static int createFromJson(ComponentType type, const json& j);
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BiquadFilterConfig, filterType, frequency, gain, qFactor, bandwidth, shelfSlope) // macro to serialize/deserialize json <-> structs
-
-template <> struct ComponentTypeTraits<ComponentType::BiquadFilter>{ 
-    using type = BiquadFilter ;
-    using config = BiquadFilterConfig ;
-};
-
-#endif // __HPP_CONFIGS_BIQUADFILTER_
+#endif // __COMPONENT_FACTORY_HPP_

@@ -18,6 +18,13 @@
 #ifndef __HPP_ALL_COMPONENTS_
 #define __HPP_ALL_COMPONENTS_
 
-@INCLUDES@
+#include "types/ComponentType.hpp"
 
+template <ComponentType Type> 
+struct ComponentTypeTraits ;
+
+template<ComponentType Type>
+using ComponentType_t = typename ComponentTypeTraits<Type>::type ;
+
+//GENERATE HERE//
 #endif // __HPP_ALL_COMPONENTS_

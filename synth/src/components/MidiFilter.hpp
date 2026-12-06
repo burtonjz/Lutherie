@@ -22,7 +22,6 @@
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "configs/MidiFilterConfig.hpp"
 
 class MidiFilter :
     public Node,
@@ -37,7 +36,7 @@ private:
     void handleKeyReleased(MidiNote note, size_t ch = 0) override ;
 
 public:
-    MidiFilter(int id, MidiFilterConfig cfg);
+    MidiFilter(int id);
 
 private:
     bool passNote(uint8_t midi);

@@ -49,8 +49,10 @@ public:
     NodeContext nodeContext() const ;
     Capability::Flags capabilities() const ;
 
+    Capability* capability(Capability::Flags flag) const ;
+    
     template<Capability::Flags Flag> 
-    auto* getCapability(){
+    auto* capability(){
         assert(Capability::isSingleFlag(Flag));
         using T = typename CapabilityTraits<Flag>::Type ;
         auto c = capabilities_[Capability::index(Flag)].get();

@@ -9,7 +9,7 @@
 #include "units/decibel.hpp"
 #include <cmath>
 
-BiquadFilter::BiquadFilter(int id, BiquadFilterConfig):
+BiquadFilter::BiquadFilter(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::BiquadFilter),
     AudioProcessor(),

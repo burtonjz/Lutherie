@@ -23,11 +23,10 @@
 #include "types/ComponentType.hpp"
 #include "types/ParameterConfig.hpp"
 
-Delay::Delay(int id, DelayConfig cfg):
+Delay::Delay(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::Delay),
     AudioProcessor(),
-    maxDelaySeconds_(cfg.max_delay_sec),
     buffer_(0),
     delay_(createSlotAccessor<ParameterType::DELAY>())
 {
@@ -43,9 +42,9 @@ Delay::Delay(int id, DelayConfig cfg):
 
 void Delay::onPrepare(AudioContext ctx){
     using T = ParameterTraits<ParameterType::DELAY>::ValueType ;
-    T size = maxDelaySeconds_ * ctx.sampleRate ;
+    T size = MAX_DELAY_SECONDS * ctx.sampleRate ;
 
-    getCapability<Capability::Parameters>()->setLimits(
+    capability<Capability::Parameters>()->setLimits(
         ParameterType::DELAY, 
         {0, size}
     );

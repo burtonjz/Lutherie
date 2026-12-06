@@ -20,7 +20,7 @@
 #include "capabilities/Capability.hpp"
 #include "capabilities/MidiIO.hpp"     // IWYU pragma: keep
 
-MonophonicFilter::MonophonicFilter(int id, MonophonicFilterConfig):
+MonophonicFilter::MonophonicFilter(int id):
     Node(id, NodeType::COMPONENT),
     ComponentInfo(ComponentType::MonophonicFilter),
     MidiProcessor()
