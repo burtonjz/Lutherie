@@ -19,7 +19,6 @@
 #define __COLLECTION_REQUEST_HPP_
 
 #include "meta/CollectionDescriptor.hpp"
-#include "types/ParameterType.hpp"
 
 #include <optional>
 #include <nlohmann/json.hpp>

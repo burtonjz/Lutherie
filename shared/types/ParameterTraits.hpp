@@ -102,7 +102,7 @@ struct adl_serializer<ParameterValue> {
         }, value);
     }
 
-    static ParameterValue from_json(const json& j) {
+    static ParameterValue from_json(const json& j){
         const auto& type = j.at("type");
         const auto& v = j.at("value");
 

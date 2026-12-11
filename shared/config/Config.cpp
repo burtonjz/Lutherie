@@ -30,7 +30,7 @@ json Config::getTemplateConfig(){
     auto config = AppPaths::getAppResourceDir() / "config.json" ;
 
     std::ifstream file(config);
-    if ( !file.is_open() ) {
+    if ( !file.is_open() ){
         throw std::runtime_error(fmt::format("Could not open config file: {}", config.c_str()));
     }
 
@@ -66,7 +66,7 @@ void Config::load(){
     }
 
     std::ifstream file(cfg);
-    if ( !file.is_open() ) {
+    if ( !file.is_open() ){
         throw std::runtime_error(fmt::format("Could not open config file: {}", cfg.c_str()));
     }
 
@@ -98,11 +98,11 @@ void Config::set(const std::string& dottedKey, const json& value){
         std::string_view keyView = dottedKey ;
         json* jsonPtr = &configData_ ;
 
-        while (!keyView.empty()) {
+        while (!keyView.empty()){
             size_t dotPos = keyView.find('.');
             std::string_view segment = keyView.substr(0,dotPos);
 
-            if (dotPos == std::string_view::npos) {
+            if (dotPos == std::string_view::npos){
                 // all dots have been parsed, assign value
                 (*jsonPtr)[std::string(segment)] = value ;
                 break ;

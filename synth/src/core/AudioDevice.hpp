@@ -18,9 +18,9 @@
 #ifndef AUDIO_DEVICE_HPP_
 #define AUDIO_DEVICE_HPP_
 
-#include "core/Device.hpp"
+#include "core/DeviceNode.hpp"
 #include "containers/LockFreeRingBuffer.hpp"
-#include "types/ConnectionEndpoint.hpp"
+#include "interfaces/AudioProcessor.hpp"
 
 #include <rtaudio/RtAudio.h>
 #include <deque>
@@ -28,47 +28,69 @@
 #include <optional>
 #include <samplerate.h>
 
-class AudioDevice : public Device {
+// forward declarations 
+class AudioEngine ;
+
+struct SrcDeleter {
+    void operator()(SRC_STATE* state) const {
+        if (state){
+            src_delete(state);
+        }
+    }
+};
+using SrcPtr = std::unique_ptr<SRC_STATE, SrcDeleter> ;
+
+class AudioDevice : 
+    public DeviceNode,
+    public AudioProcessor
+{
 public:
-    enum Type { DAC, ADC, ADAC };
+    enum Mode { DAC, ADC, ADAC };
 
 private:
-    Type type_ ;
+    Mode mode_ ;
 
-    uint32_t bufferSize_ ;
-    uint32_t sampleRate_ ;
-    uint32_t globalRate_ ;
-
-    bool matchesGlobalRate_ = true ;
-    bool running_ = false ;
-    size_t connectionCount = 0 ;
-    
-    std::vector<ConnectionEndpoint> inbound_ ;
-    std::vector<ConnectionEndpoint> outbound_ ;
-    std::deque<LockFreeRingBuffer<double>> outboundRings_ ;
-    std::vector<std::vector<double>> outboundScratch_ ;
-
+    // rtaudio config
     RtAudio itf_ ;
     RtAudio::DeviceInfo info_ ;
     std::optional<RtAudio::StreamParameters> inputParams_ = std::nullopt ;
     std::optional<RtAudio::StreamParameters> outputParams_ = std::nullopt ;
     RtAudio::StreamOptions options_ ;
 
-    double resampleRatio_ ;
+    // audio buffer / resampling
+    uint32_t bufferSize_ = 0 ;
+    uint32_t sampleRate_ = 0 ;
+    uint32_t globalRate_ = 0 ;
+    bool matchesGlobalRate_ = true ;
+    std::atomic<bool> running_ = false ;
+
+    double resampleRatio_ = 1.0 ;
     std::vector<float> resampleScratchInp_ ;
     std::vector<float> resampleScratchOut_ ;
-    SRC_STATE* resampleSrc_ = nullptr ;
+    std::vector<std::vector<double>> outboundScratch_ ;
+    SrcPtr resampleSrc_ ;
 
-    static constexpr double maxResampleRatioDeviation = 0.005 ; // extra room in resample output based on real time sample deviations
-    static constexpr size_t numResampleSlackFrames = 16 ; // extra samples for carrying t
+    // lock free queues for each channel
+    std::deque<LockFreeRingBuffer<double>> outboundStorage_ ;
+    std::deque<LockFreeRingBuffer<double>> inboundStorage_ ;
+
+    static constexpr double MAX_RESAMPLE_RATIO_DEVIATION = 0.005 ; // extra room in resample output based on real time sample deviations
+    static constexpr size_t NUM_RESAMPLE_SLACK_FRAMES = 16 ; // extra samples for carrying t
+    static constexpr uint32_t MAX_CALLBACK_FRAMES = 8192 ; // application level authoritative max for buffer size
+
 public:
-    AudioDevice(const RtAudio::DeviceInfo& info);
+    AudioDevice(const RtAudio::DeviceInfo& info, Mode conv);
 
-    RtAudio& interface();
+    AudioDevice(const AudioDevice&) = delete ; 
+    AudioDevice& operator=(const AudioDevice&) = delete ;
+
+    AudioDevice(AudioDevice&&) = delete ;
+    AudioDevice& operator=(AudioDevice&&) = delete ;
+
+    Mode mode() const ;
+
     const RtAudio::DeviceInfo& info() const ;
 
-    Type type() const ;
-    void setType(Type typ);
     bool isInputDevice() const ;
     bool isOutputDevice() const ;
 
@@ -79,34 +101,34 @@ public:
     size_t sampleRate() const ;
     bool isGlobalSampleRate() const ;
 
-    bool hasConnection() const ;
-    void addConnection();
-    void removeConnection();
-
-    const std::vector<ConnectionEndpoint>& outboundEndpoints() const ;
-    const std::vector<ConnectionEndpoint>& inboundEndpoints() const ;
-
-    LockFreeRingBuffer<double>& outboundBuffer(size_t channel);
     std::vector<double>& outboundScratch(size_t channel);
     
-
-    void init();
+    // state functions
+    bool init();
     bool start(RtAudioCallback callback);
     void stop();
     bool running() const ;
 
-    void initResample();
+    // AudioProcessor
+    // this is a no-op. Inputs are handled by processBlock. Outputs go straight into callback buffer
+    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept ;
+    
+private:
+    friend AudioEngine ;
+    LockFreeRingBuffer<double>& inboundBuffer(size_t channel);
+    LockFreeRingBuffer<double>& outboundBuffer(size_t channel);
 
-    // callback helpers
+    void processBlock(size_t frames);
+
+    bool initResample();
+    
+    void allocateBuffers();
     size_t resample(const double* in, size_t frames, size_t nChannels);
     void pushToRingBuffer(const auto* data, size_t frames);
-    
 
-private:
     void setType(const RtAudio::DeviceInfo& info); 
     void setDefaultInputParams();
     void setDefaultOutputParams();
-    void configureEndpoints();
 };
 
 #endif // AUDIO_DEVICE_HPP_

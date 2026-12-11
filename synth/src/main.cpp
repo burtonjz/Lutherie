@@ -23,7 +23,7 @@
 #include <spdlog/spdlog.h>
 
 // Program Entry Point
-int main() {
+int main(){
     spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] %v");
 #ifdef DEBUG_BUILD
     spdlog::set_level(spdlog::level::debug);

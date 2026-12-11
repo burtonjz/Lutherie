@@ -18,8 +18,8 @@
 #ifndef __SIGNAL_CONTROLLER_HPP_
 #define __SIGNAL_CONTROLLER_HPP_
 
-#include "core/AudioIO.hpp"
 #include "requests/ConnectionRequest.hpp"
+#include "routing/AudioConnection.hpp"
 #include "signal/SignalChain.hpp"
 #include "types/ConnectionEndpoint.hpp"
 
@@ -27,29 +27,23 @@ class SignalController {
 private:
     SignalChain signalChain_ ;
     
-    SignalController();
-
 public:
-    static SignalController* instance();
-
+    SignalController();
+    
     SignalController(const SignalController&) = delete ;
     SignalController& operator=(const SignalController&) = delete ;
     SignalController(SignalController&&) = delete ;
     SignalController& operator=(SignalController&&) = delete ;
 
-    void processSignalChain();
+    void processSignalChain(size_t frames);
     
     void clearBuffer();
     void updateProcessingGraph();
     void reset();
-    
 
     bool handleConnection(const ConnectionRequest& req);
 
-    const AudioConnectionSet& getSinks(const ConnectionEndpoint& device) const ;
-    const AudioConnectionSet& getSources(const ConnectionEndpoint& device) const ;
-
-    void populateSources(const ConnectionEndpoint& device, double* data, size_t size);
+    const AudioConnectionSet& sinks(const ConnectionEndpoint& device) const ;
     
 private:
     bool connect(AudioIO* from, size_t fromIndex, AudioIO* to, size_t toIndex);

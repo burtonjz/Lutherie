@@ -71,11 +71,11 @@ private:
     };
 };
 
-inline void from_json(const json& j, NodeType& t) {
+inline void from_json(const json& j, NodeType& t){
     t = NodeType::fromString(j.get_ref<const std::string&>());
 }
 
-inline void to_json(json& j, const NodeType& t) {
+inline void to_json(json& j, const NodeType& t){
     j = t.toString();
 }
 

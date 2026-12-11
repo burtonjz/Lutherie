@@ -111,29 +111,6 @@ bool CollectionDescriptor::isValid() const {
     return true ;
 }
 
-size_t CollectionHash::operator()(const CollectionDescriptor& collection) const {
-    size_t seed = 0 ;
-
-    // Fibonacci Hashing
-    auto hashCombine = [&seed](size_t value) {
-        seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-    };
-
-    hashCombine(std::hash<int>{}(
-        static_cast<int>(collection.structure())
-    ));
-
-    for ( const auto& param : collection.parameters() ){
-        hashCombine(std::hash<uint8_t>{}(param.to_uint8()));
-    }
-
-    if ( collection.structure() == CollectionStructure::GROUPED ){
-        hashCombine(std::hash<size_t>{}(collection.groupSize()));
-    }
-
-    return seed ;
-}
-
 CollectionDescriptor nlohmann::adl_serializer<CollectionDescriptor>::from_json(const json& j){
     CollectionStructure st = j.at("structure");
     const auto& parameters = j.at("parameters");

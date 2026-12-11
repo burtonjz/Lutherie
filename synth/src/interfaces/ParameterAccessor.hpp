@@ -24,7 +24,7 @@
 /*
     Provide templated access to parameter slot values.
     
-    - Only constructable by a Node. 
+    - Only constructable by a ComponentNode. 
     - Not Moveable. 
     - Should not be referenced in destructor
 
@@ -58,7 +58,7 @@ public:
 
 private:
     friend class ParameterAccessor ;
-    friend class Node ;
+    friend class ComponentNode ;
     ParameterSlot<typ>* slot_ = nullptr ;
 
     SlotAccessor() = default ;

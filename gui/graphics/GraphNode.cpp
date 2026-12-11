@@ -337,12 +337,12 @@ void GraphNode::layoutSockets(){
     for (SocketWidget* socket : sockets_){
         switch( socket->getSpec().type() ){
         case SocketType::MidiInbound:
-        case SocketType::SignalInbound:
+        case SocketType::AudioInbound:
         case SocketType::BufferInbound:
             leftSockets_.push_back(socket);
             break ;
         case SocketType::MidiOutbound:
-        case SocketType::SignalOutbound:
+        case SocketType::AudioOutbound:
         case SocketType::BufferOutbound:
             rightSockets_.push_back(socket);
             break ;

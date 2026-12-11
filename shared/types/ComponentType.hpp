@@ -37,7 +37,7 @@
     X(PolyOscillator) \
     X(Sequencer) \
     X(SpectrumAnalyzer) \
-    X(StreamRecorder) \
+    X(StreamRecorder)
 
 enum class ComponentType {
     #define X(name) \

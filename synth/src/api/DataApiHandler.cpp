@@ -40,7 +40,7 @@ void DataApiHandler::start(){
 
     // Create socket
     int serverSock = socket(AF_INET, SOCK_STREAM, 0);
-    if (serverSock == -1) {
+    if (serverSock == -1){
         SPDLOG_WARN("Socket creation failed");
         exit(1);
     }
@@ -59,13 +59,13 @@ void DataApiHandler::start(){
     serverAddr.sin_port = htons(serverPort);
 
     // Bind socket to address
-    if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
+    if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0){
         SPDLOG_WARN("Bind failed");
         exit(1);
     }
 
     // Listen for incoming connections
-    if (listen(serverSock, 3) < 0) {
+    if (listen(serverSock, 3) < 0){
         SPDLOG_WARN("Listen failed");
         return;
     }
@@ -73,9 +73,9 @@ void DataApiHandler::start(){
     SPDLOG_INFO("Data API running on port {}... ", serverPort);
 
     // Accept incoming client connections in a loop
-    while (!Engine::stop_flag) {
+    while (!Engine::stop_flag){
         int sock = accept(serverSock, nullptr, nullptr);
-        if (sock >= 0) {
+        if (sock >= 0){
             // set client socket to non-blocking
             int flags = fcntl(sock, F_GETFL, 0);
             if ( flags == -1 ){

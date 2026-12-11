@@ -18,20 +18,26 @@
 #ifndef AUDIO_ENGINE_HPP_
 #define AUDIO_ENGINE_HPP_
 
-#include "requests/ConnectionRequest.hpp"
+#include "core/AudioDevice.hpp"
+#include "interfaces/ConnectionObserver.hpp"
+#include "interfaces/DeviceObserver.hpp"
+#include "signal/SignalChain.hpp"
 #include <cstdint>
 #include <rtaudio/RtAudio.h>
 
 // forward declarations
-class AudioDevice ;
+class DeviceObserver ;
 
-class AudioEngine {
+class AudioEngine : public ConnectionObserver {
 private:
+    SignalChain chain_ ;
+
     AudioDevice* primary_ = nullptr ; // playback device, responsible for global sample rate
-    std::vector<AudioDevice*> active_ ;
+    std::vector<std::unique_ptr<AudioDevice>> active_ ;
     std::vector<AudioDevice*> inputs_ ;
 
     std::unordered_map<uint32_t, RtAudio::DeviceInfo> available_ ;
+    std::vector<DeviceObserver*> observers_ ;
 
     bool initialized_ = false ;
     bool running_ = false ;
@@ -48,21 +54,16 @@ public:
     AudioEngine& operator=(AudioEngine&&) = delete ;
 
     // void initialize();
-
     void start();
     void stop();
     bool started() const ;
 
-    // AudioDevice* getDevice(const ConnectionEndpoint& ep);
-
-    inline auto getAvailableDevices();
-    AudioDevice* getPrimaryDevice();
-    const std::vector<AudioDevice*>& getInputDevices() const ;
+    inline auto availableDevices();
+    AudioDevice* primaryDevice();
+    const std::vector<AudioDevice*>& inputDevices() const ;
 
     bool activateDevice(uint32_t id, bool preferred = false);
     bool deactivateDevice(uint32_t id);
-
-    void getDeviceConnections(int id, std::vector<ConnectionRequest>& requests) const ;
 
     // callbacks based on device type
     static int duplexCallback(
@@ -92,15 +93,28 @@ public:
         void* userData
     );
 
-    // callback helpers
-    static void processSignal(size_t frames, int sampleRate);
+    // Connection Handling
 
-
+    
 private:
     bool prepare();
 
+    static void processSignal(
+        double* output,
+        size_t frames,
+        int sampleRate,
+        size_t outputChannels
+    );
     void startup(AudioDevice* dev);
     void cleanup(AudioDevice* dev);
+
+    AudioDevice::Mode fromInfo(const RtAudio::DeviceInfo& info) const ;
+
+    bool registerSink(AudioIO* outbound, size_t outboundIdx, const ConnectionEndpoint& device);
+    bool unregisterSink(AudioIO* outbound, size_t outboundIdx, const ConnectionEndpoint& device);
+
+    bool registerSource(AudioIO* inbound, size_t inboundIdx, const ConnectionEndpoint& device);
+    bool unregisterSource(AudioIO* inbound, size_t inboundIdx, const ConnectionEndpoint& device);
 };
 
 

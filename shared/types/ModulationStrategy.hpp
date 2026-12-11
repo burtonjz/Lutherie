@@ -47,7 +47,7 @@ public:
         return std::string(names_[value_]);
     }
 
-    static ModulationStrategy fromString(std::string_view str) {
+    static ModulationStrategy fromString(std::string_view str){
         for (int i = 0; i < N_STRATEGIES; ++i){
             if ( names_[i] == str){
                 return static_cast<Value>(i);

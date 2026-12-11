@@ -16,7 +16,7 @@
  */
 
 #include "signal/SignalChain.hpp"
-#include "core/AudioDevice.hpp"
+#include "capabilities/AudioIO.hpp"
 #include "types/ConnectionEndpoint.hpp"
 #include <stdexcept>
 
@@ -24,11 +24,11 @@ SignalChain::SignalChain():
     sinks_()
 {}
 
-const std::vector<AudioIO*>& SignalChain::getSignalComponentChain() const {
+std::span<AudioIO* const> SignalChain::signalChain() const {
     return topologicalOrder_ ;
 }
 
-const AudioConnectionSet& SignalChain::getSinks(const ConnectionEndpoint& device) const {
+const AudioConnectionSet& SignalChain::sinks(const ConnectionEndpoint& device) const {
     if ( !sinks_.contains(device) ){
         auto msg = fmt::format("device endpoint '{}' is not registered in signal chain.", device.toString());
         SPDLOG_ERROR(msg);
@@ -37,98 +37,59 @@ const AudioConnectionSet& SignalChain::getSinks(const ConnectionEndpoint& device
     return sinks_.at(device);
 }
 
-bool SignalChain::addSink(AudioIO* component, size_t channel, const ConnectionEndpoint& device){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
+bool SignalChain::addSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device){
+    if ( !io ){
+        SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
-        return false ;
-    }
-    
-    sinks_[device].insert({component, channel});
-    return true ;
-}
-
-bool SignalChain::removeSink(AudioIO* component, size_t channel, const ConnectionEndpoint& device){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
-        return false ;
-    }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
-        return false ;
-    }
-
-    sinks_[device].erase({component, channel});
-    return true ;
-}
-
-bool SignalChain::addPseudoSink(AudioIO* component, size_t channel){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
-        return false ;
-    }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
-        return false ;
-    }
-
-    SPDLOG_DEBUG("component with id {} added as pseudo-sink.", component->getId());
-    pseudoSinks_.insert({component, channel});
-    return true ;
-}
-
-bool SignalChain::removePseudoSink(AudioIO* component, size_t channel){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
-        return false ;
-    }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
-        return false ;
-    }
-
-    SPDLOG_DEBUG("component with id {} is no longer a pseudo-sink.", component->getId());
-    pseudoSinks_.erase({component, channel});
-    return true ;
-}
-
-const AudioConnectionSet& SignalChain::getSources(const ConnectionEndpoint& device) const {
-    if ( !sources_.contains(device) ){
-        auto msg = fmt::format("device endpoint '{}' is not registered in signal chain.", device.toString());
-        SPDLOG_ERROR(msg);
-        throw std::runtime_error(msg);
-    }
-    return sources_.at(device);
-}
-
-bool SignalChain::addSource(AudioIO* component, size_t channel, const ConnectionEndpoint& device){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
-        return false ;
-    }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
+    if ( channel > io->numOutputs() ){
+        SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
     
-    sources_[device].insert({component, channel});
+    sinks_[device].insert({io, channel});
     return true ;
 }
 
-bool SignalChain::removeSource(AudioIO* component, size_t channel, const ConnectionEndpoint& device){
-    if ( !component ){
-        SPDLOG_WARN("Ignoring nullptr component.");
+bool SignalChain::removeSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device){
+    if ( !io ){
+        SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > component->numOutputs() ){
-        SPDLOG_ERROR("channel out of bounds for component.");
+    if ( channel > io->numOutputs() ){
+        SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
 
-    sources_[device].erase({component, channel});
+    sinks_[device].erase({io, channel});
+    return true ;
+}
+
+bool SignalChain::addPseudoSink(AudioIO* io, size_t channel){
+    if ( !io ){
+        SPDLOG_WARN("Ignoring nullptr io.");
+        return false ;
+    }
+    if ( channel > io->numOutputs() ){
+        SPDLOG_ERROR("channel out of bounds for io.");
+        return false ;
+    }
+
+    pseudoSinks_.insert({io, channel});
+    return true ;
+}
+
+bool SignalChain::removePseudoSink(AudioIO* io, size_t channel){
+    if ( !io ){
+        SPDLOG_WARN("Ignoring nullptr io.");
+        return false ;
+    }
+    if ( channel > io->numOutputs() ){
+        SPDLOG_ERROR("channel out of bounds for io.");
+        return false ;
+    }
+
+    pseudoSinks_.erase({io, channel});
     return true ;
 }
 
@@ -139,12 +100,12 @@ void SignalChain::calculateTopologicalOrder(){
     // global post-order depth-first search
     for ( const auto& [channel, connections]: sinks_ ){
         for ( const auto conn : connections ){
-            topologicalSort(conn.component, visited_, topologicalOrder_);
+            topologicalSort(conn.audio, visited_, topologicalOrder_);
         }
     }
 
     for ( const auto& conn: pseudoSinks_ ){
-        topologicalSort(conn.component, visited_, topologicalOrder_);
+        topologicalSort(conn.audio, visited_, topologicalOrder_);
     }
 
     std::string debug = "Current Topological Order: " ;
@@ -176,7 +137,7 @@ void SignalChain::topologicalSort(
     // Now process normal signal chain
     for ( size_t i = 0; i < module->numInputs(); ++i ){
         for ( const auto& conn : module->getInputs(i)){
-            topologicalSort(conn.component, visited, result);
+            topologicalSort(conn.io, visited, result);
         }
     }
     

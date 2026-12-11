@@ -145,7 +145,7 @@ void GraphPanel::setNodeConnections(GraphNode* node){
 void GraphPanel::addAudioOutput(){
     audioOut_ = new PeripheralNode(AUDIO_OUT_DEVICE_ID, "Audio Output Device");
     ConnectionEndpoint endpoint = ConnectionEndpoint::create(
-        SocketType::SignalInbound, 0
+        SocketType::AudioInbound, 0
     );    
     scene_->addItem(audioOut_);
     audioOut_->insertSocket(SocketSpec(endpoint));
@@ -1121,7 +1121,7 @@ void GraphPanel::updatePeripheralAudioChannels(size_t numChannels){
     std::vector<SocketSpec> specs ;
     for ( size_t i = oldSize ; i < numChannels ; ++i ){
         ConnectionEndpoint e = ConnectionEndpoint::create(
-            SocketType::SignalInbound, i
+            SocketType::AudioInbound, i
         );
         specs.push_back(SocketSpec(e));
     }

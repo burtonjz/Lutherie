@@ -18,6 +18,7 @@
 #ifndef DATA_API_HEADER_HPP_
 #define DATA_API_HEADER_HPP_
 
+#include "hashing/HashCombine.hpp"
 #include "types/NodeType.hpp"
 #include <cstdint>
 #include <string>
@@ -34,10 +35,6 @@ struct DataApiHeader {
             + std::to_string(channel);
     }
 
-    size_t hash() const {
-        return std::hash<std::string>()(toString());
-    }
-
     bool operator==(const DataApiHeader& other) const {
         return type == other.type
             && id == other.id
@@ -45,11 +42,19 @@ struct DataApiHeader {
     }
 };
 
-struct DataDescriptorHash {
-    size_t operator()(const DataApiHeader& desc) const {
-        return desc.hash() ;
-    }
-};
+namespace std {
+    template<>
+    struct hash<DataApiHeader>{
+        size_t operator()(const DataApiHeader& h) const noexcept {
+            size_t seed = 0 ;
+            shared::hashCombine(seed, std::hash<uint8_t>{}(h.type.to_uint8()));
+            shared::hashCombine(seed, std::hash<uint32_t>{}(h.id));
+            shared::hashCombine(seed, std::hash<uint32_t>{}(h.channel));
+            
+            return seed ;
+        }
+    };
+}
 
 static_assert(sizeof(DataApiHeader) == 24);
 

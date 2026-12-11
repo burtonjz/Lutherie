@@ -16,8 +16,8 @@
  */
 
 #include "signal/SignalController.hpp"
-#include "core/AudioEngine.hpp"
-#include "core/AudioDevice.hpp"
+
+#include "capabilities/AudioIO.hpp"
 #include "core/NodeManager.hpp"
 #include "requests/ConnectionRequest.hpp"
 #include "types/ConnectionEndpoint.hpp"
@@ -174,8 +174,8 @@ bool SignalController::unregisterSink(
     return true ;
 }
 
-const AudioConnectionSet& SignalController::getSinks(const ConnectionEndpoint& device) const {
-    return signalChain_.getSinks(device);
+const AudioConnectionSet& SignalController::sinks(const ConnectionEndpoint& device) const {
+    return signalChain_.sinks(device);
 }
 
 bool SignalController::registerSource(
@@ -193,23 +193,19 @@ bool SignalController::unregisterSource(
 }
 
 const AudioConnectionSet& SignalController::getSources(const ConnectionEndpoint& device) const {
-    return signalChain_.getSinks(device);
+    return signalChain_.sinks(device);
 }
 
-void SignalController::populateSources(const ConnectionEndpoint& device, double* data, size_t size){
-    for ( auto& [c, ch] : getSources(device) ){
-        c->
-    }
-}
+void SignalController::processSignalChain(size_t frames){
+    const auto& chain = signalChain_.signalChain();
 
-void SignalController::processSignalChain(){
-    const auto& chain = signalChain_.getSignalComponentChain();
-
-    for ( AudioIO*  mod : chain ){
-        mod->updateParameters();
-        mod->calculateSample();
-        mod->tick();
+    for ( size_t i = 0; i < frames; ++i ){
+        for ( AudioIO*  io : chain ){
+            io->processFrame();
+            io->tick();
+        }
     }
+    
 }
 
 void SignalController::clearBuffer(){

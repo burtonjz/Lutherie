@@ -64,7 +64,7 @@ public:
             keyView.remove_prefix(dotPos + 1);
         }
 
-        if (jsonPtr->is_null()) {
+        if ( jsonPtr->is_null() ){
             return std::nullopt ;
         }
 

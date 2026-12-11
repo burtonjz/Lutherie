@@ -270,12 +270,12 @@ void updateParameters() override {
     // Then update all children (example patterns):
     
     // Pattern A: children stored in an array
-    for (auto& child : children_) {
+    for (auto& child : children_){
         child.updateParameters();
     }
     
     // Pattern B: Polyphonic Children (using FixedPool)
-    childPool_.forEachActive([](ChildType& child) {
+    childPool_.forEachActive([](ChildType& child){
         child.updateParameters();
     });
 }
@@ -313,12 +313,12 @@ void tick(){
     // Then, explicitly tick child objects
 
     // Pattern A: children stored in an array
-    for (auto& child : children_) {
+    for (auto& child : children_){
         child.tick()
     }
     
     // Pattern B: Polyphonic Children (using FixedPool)
-    childPool_.forEachActive([](ChildType& child) {
+    childPool_.forEachActive([](ChildType& child){
         child.tick()
     });
 }

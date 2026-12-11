@@ -97,7 +97,7 @@ void ControlApiHandler::start(){
 
     // Create socket
     int serverSock = socket(AF_INET, SOCK_STREAM, 0);
-    if (serverSock == -1) {
+    if (serverSock == -1){
         SPDLOG_WARN("Socket creation failed");
         exit(1);
     }
@@ -116,13 +116,13 @@ void ControlApiHandler::start(){
     serverAddr.sin_port = htons(serverPort);
 
     // Bind socket to address
-    if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
+    if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0){
         SPDLOG_WARN("Bind failed");
         exit(1);
     }
 
     // Listen for incoming connections
-    if (listen(serverSock, 3) < 0) {
+    if (listen(serverSock, 3) < 0){
         SPDLOG_WARN("Listen failed");
         return;
     }
@@ -130,9 +130,9 @@ void ControlApiHandler::start(){
     SPDLOG_INFO("Control API running on port {}... ",serverPort);
 
     // Accept incoming client connections in a loop
-    while (!Engine::stop_flag) {
+    while (!Engine::stop_flag){
         int sock = accept(serverSock, nullptr, nullptr);
-        if (sock >= 0) {
+        if (sock >= 0){
             // set client socket to non-blocking
             int flags = fcntl(sock, F_GETFL, 0);
             if ( flags == -1 ){
@@ -437,7 +437,7 @@ json ControlApiHandler::parseConnectionRequest(const json& request){
     ConnectionRequest req = [&] {
         try {
             return response.get<ConnectionRequest>();
-        } catch (const std::exception& e) {
+        } catch (const std::exception& e){
             throw std::runtime_error(fmt::format(
                 "could not parse connection request: {}",
                 e.what()
@@ -1004,7 +1004,7 @@ json ControlApiHandler::getFilePath(const json& request){
         ));
     }
 
-    response["path"] = c->getPath();
+    response["path"] = c->path();
 
     return response ;
 }
@@ -1164,7 +1164,7 @@ bool ControlApiHandler::routeConnectionRequest(const ConnectionRequest& request)
     switch(request.inbound().socket()){
     case SocketType::MidiInbound:
         return Engine::instance()->handleMidiConnection(request);
-    case SocketType::SignalInbound:
+    case SocketType::AudioInbound:
         return Engine::instance()->handleAudioConnection(request);
     case SocketType::BufferInbound:
         return Engine::instance()->handleBufferConnection(request);
@@ -1313,14 +1313,14 @@ bool ControlApiHandler::loadMidiControls(const json& controls){
 }
 
 void ControlApiHandler::loadUpdateIds(json& j, const std::unordered_map<int, int>& idMap){
-    if ( j.is_object() ) {
+    if ( j.is_object() ){
         // Update known ID fields in objects
         std::vector<std::string> idKeys = {"id", "int", "componentId", "modulatorId"};
-        for ( const auto& key : idKeys ) {
-            if ( j.contains(key) && j[key].is_number_integer() ) {
+        for ( const auto& key : idKeys ){
+            if ( j.contains(key) && j[key].is_number_integer() ){
                 int currentId = j[key];
                 auto it = idMap.find(currentId);
-                if ( it != idMap.end() ) {
+                if ( it != idMap.end() ){
                     j[key] = it->second; 
                 }
             }
@@ -1328,13 +1328,13 @@ void ControlApiHandler::loadUpdateIds(json& j, const std::unordered_map<int, int
         
         // Handle known arrays that contain bare IDs
         std::vector<std::string> idArrayKeys = {"MidiHandlers", "midiListeners", "MidiListeners", "componentIds"};
-        for ( const auto& key : idArrayKeys ) {
-            if ( j.contains(key) && j[key].is_array() ) {
-                for (auto& element : j[key]) {
-                    if (element.is_number_integer()) {
+        for ( const auto& key : idArrayKeys ){
+            if ( j.contains(key) && j[key].is_array() ){
+                for (auto& element : j[key]){
+                    if (element.is_number_integer()){
                         int currentId = element;
                         auto it = idMap.find(currentId);
-                        if (it != idMap.end()) {
+                        if (it != idMap.end()){
                             element = it->second;
                         }
                     }
@@ -1343,13 +1343,13 @@ void ControlApiHandler::loadUpdateIds(json& j, const std::unordered_map<int, int
         }
         
         // Recurse into all values
-        for ( auto& [key, value] : j.items() ) {
+        for ( auto& [key, value] : j.items() ){
             loadUpdateIds(value, idMap);
         }
     }
-    else if ( j.is_array() ) {
+    else if ( j.is_array() ){
         // Recurse into array elements
-        for (auto& element : j) {
+        for (auto& element : j){
             loadUpdateIds(element, idMap);
         }
     }

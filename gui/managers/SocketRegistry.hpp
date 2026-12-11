@@ -37,8 +37,8 @@ private:
     std::unordered_set<SocketWidget*> registered_ ;
     std::map<size_t, std::unordered_set<SocketWidget*>, std::greater<>> registeredByPriority_ ;
 
-    std::unordered_map<ConnectionEndpoint, SocketWidget*, EndpointHash> endpoint2Socket_ ;
-    std::unordered_map<SocketWidget*, std::unordered_set<ConnectionEndpoint, EndpointHash>> socket2Endpoints_ ;
+    std::unordered_map<ConnectionEndpoint, SocketWidget*> endpoint2Socket_ ;
+    std::unordered_map<SocketWidget*, std::unordered_set<ConnectionEndpoint>> socket2Endpoints_ ;
 
     size_t batchDepth_ = 0 ;
     bool dirty_ = false ;

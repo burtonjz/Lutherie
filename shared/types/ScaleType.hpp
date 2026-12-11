@@ -59,7 +59,7 @@ public:
         return std::string(names_[value_]);
     }
 
-    static ScaleType fromString(std::string_view str) {
+    static ScaleType fromString(std::string_view str){
         for (int i = 0; i < N_SCALE_TYPES; ++i){
             if ( names_[i] == str){
                 return static_cast<Value>(i);

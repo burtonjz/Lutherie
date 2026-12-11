@@ -139,7 +139,7 @@ public:
     }
  
     void modulate() override {
-        if constexpr ( std::is_same_v<ValueType, bool> ) {
+        if constexpr ( std::is_same_v<ValueType, bool> ){
             return ;
         } else {
             if ( !def_->isModulating() ) return ;
@@ -213,7 +213,7 @@ private:
         }
     }
  
-    void refreshCache() {
+    void refreshCache(){
         if ( seenRevision_ == def_->revision() && seenRevisionValid_ ) return ;
         const ParameterLimits& lim = def_->config().limits();
         minimum_ = std::get<ValueType>(lim.minimum);

@@ -20,7 +20,6 @@
 
 #include "containers/Mask.hpp"
 #include <array>
-#include <bitset>
 
 /**
  * @brief valid key values for handling additional modulation variables

@@ -32,7 +32,7 @@ private:
     std::array<uint64_t, wordCount> words_ ;
 
 public:
-    Mask(): words_(0) {}
+    Mask(): words_(0){}
 
     void set(size_t i, bool value = true){
         const auto mask = (uint64_t)1 << (i % wordBits);

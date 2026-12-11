@@ -18,6 +18,7 @@
 #ifndef __COLLECTION_DESCRIPTOR_HPP_
 #define __COLLECTION_DESCRIPTOR_HPP_
 
+#include "hashing/HashCombine.hpp"
 #include "types/ParameterType.hpp"
 
 #include <vector>
@@ -68,9 +69,26 @@ private:
 
 };
 
-struct CollectionHash {
-    size_t operator()(const CollectionDescriptor& collection) const ;
-};
+namespace std {
+    template<>
+    struct hash<CollectionDescriptor>{
+        size_t operator()(const CollectionDescriptor& cd) const noexcept {
+            size_t seed = 0 ;
+
+            shared::hashCombine(seed, std::hash<int>{}(static_cast<int>(cd.structure())));
+            
+            for ( const auto& param : cd.parameters() ){
+                shared::hashCombine(seed, std::hash<uint8_t>{}(param.to_uint8()));
+            }
+
+            if ( cd.structure() == CollectionStructure::GROUPED ){
+                shared::hashCombine(seed, std::hash<size_t>{}(cd.groupSize()));
+            }
+
+            return seed ;
+        }
+    };
+}
 
 // JSON (de)serialization
 namespace nlohmann {

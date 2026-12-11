@@ -63,7 +63,7 @@ public:
         layout_->setContentsMargins(0, 0, 0, 0);
     }
 
-    QString getPath() const {
+    QString path() const {
         return label_->text();
     }
 

@@ -283,7 +283,7 @@ void Engine::initializeUserResourceFolder(){
 json Engine::readJsonFile(const fs::path& path){
     std::ifstream file(path)      ;
     if ( !file.is_open() ){
-        if ( !file.is_open() ) {
+        if ( !file.is_open() ){
             throw std::runtime_error(fmt::format("Could not open file: {}", path.c_str()));
         }
     }

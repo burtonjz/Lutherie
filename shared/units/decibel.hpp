@@ -28,7 +28,7 @@ namespace decibel {
     }
 
     // Linear amplitude gain -> dB, with the floor applied to avoid log10(0).
-    inline double fromLinear(double g) {
+    inline double fromLinear(double g){
         return 20.0 * std::log10(std::max(g, silenceFloor));
     }
 };

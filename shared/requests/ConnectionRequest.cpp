@@ -16,6 +16,7 @@
  */
 
 #include "requests/ConnectionRequest.hpp"
+#include "types/ConnectionEndpoint.hpp"
 #include <spdlog/spdlog.h>
 
 ConnectionRequest::ConnectionRequest(
@@ -105,6 +106,10 @@ const ConnectionEndpoint& ConnectionRequest::inbound() const {
     return inbound_ ;
 }
 
+ConnectionType ConnectionRequest::type() const {
+    return inbound_.connectionType();
+}
+
 bool ConnectionRequest::partialMatch(const ConnectionEndpoint& other) const {
     if ( other.socket().isInbound() ){
         return other == inbound_ ;
@@ -116,15 +121,6 @@ bool ConnectionRequest::partialMatch(const ConnectionEndpoint& other) const {
 std::string ConnectionRequest::toString() const {
     json j = *this ;
     return j.dump();
-}
-
-size_t ConnectionRequestHash::operator()(const ConnectionRequest& req) const {
-    EndpointHash endpointHash ;
-
-    size_t h = endpointHash(req.outbound());
-    h ^= endpointHash(req.inbound()) << 1 ;
-    h ^= std::hash<bool>()(req.modulatingDepth()) << 1 ;
-    return h ;
 }
 
 ConnectionRequest nlohmann::adl_serializer<ConnectionRequest>::from_json(const json& j){

@@ -52,9 +52,9 @@ void StreamingApiHandler::stop(){
 
 void StreamingApiHandler::initSocket(){
 #ifdef _WIN32
-    if ( !wsaInitialized_ ) {
+    if ( !wsaInitialized_ ){
         WSADATA wsaData;
-        if ( WSAStartup(MAKEWORD(2, 2), &wsaData ) != 0 ) {
+        if ( WSAStartup(MAKEWORD(2, 2), &wsaData ) != 0 ){
             SPDLOG_ERROR("WSAStartup failed");
             return ;
         }
@@ -63,7 +63,7 @@ void StreamingApiHandler::initSocket(){
 #endif
     
     udpSocket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if ( udpSocket_ == INVALID_SOCKET ) {
+    if ( udpSocket_ == INVALID_SOCKET ){
         SPDLOG_ERROR("UDP socket creation failed");
         return ;
     }
@@ -81,7 +81,7 @@ void StreamingApiHandler::initSocket(){
 }
 
 void StreamingApiHandler::closeSocket(){
-    if (udpSocket_ != INVALID_SOCKET) {
+    if (udpSocket_ != INVALID_SOCKET){
 #ifdef _WIN32
         closesocket(udpSocket_);
 #else
@@ -91,7 +91,7 @@ void StreamingApiHandler::closeSocket(){
     }
     
 #ifdef _WIN32
-    if ( wsaInitialized_ ) {
+    if ( wsaInitialized_ ){
         WSACleanup();
         wsaInitialized_ = false ;
     }

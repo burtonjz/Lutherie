@@ -18,21 +18,20 @@
 #ifndef __SIGNAL_CHAIN_HPP_
 #define __SIGNAL_CHAIN_HPP_
 
-#include "core/AudioIO.hpp"
+#include "routing/AudioConnection.hpp"
 #include "types/ConnectionEndpoint.hpp"
 
 #include <unordered_set>
 #include <vector>
-#include <optional>
 #include <spdlog/spdlog.h>
 
 // forward declarations
 class AudioDevice ;
+class AudioIO ;
 
 class SignalChain {
 private:
-    std::map<const ConnectionEndpoint, AudioConnectionSet, EndpointHash> sinks_ ; // components connected to device output
-    std::map<const ConnectionEndpoint, AudioConnectionSet, EndpointHash> sources_ ; // components connected to device input
+    std::unordered_map<ConnectionEndpoint, AudioConnectionSet> sinks_ ; 
     AudioConnectionSet pseudoSinks_ ;  // topographical endpoints not connected to device (e.g., analysis, audio->buffer)) 
     
     std::vector<AudioIO*> topologicalOrder_ ;
@@ -42,32 +41,22 @@ private:
 public:
     SignalChain();
 
-    const std::vector<AudioIO*>& getSignalComponentChain() const ;
+    std::span<AudioIO* const> signalChain() const ;
 
-    const AudioConnectionSet& getSinks(const ConnectionEndpoint& device) const ;
-    bool addSink(AudioIO* component, size_t channel, const ConnectionEndpoint& device);
-    bool removeSink(AudioIO* component, size_t channel, const ConnectionEndpoint& device);
+    const AudioConnectionSet& sinks(const ConnectionEndpoint& device) const ;
 
-    bool addPseudoSink(AudioIO* component, size_t channel);
-    bool removePseudoSink(AudioIO* component, size_t channel);
+    bool addSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device);
+    bool removeSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device);
 
-    const AudioConnectionSet& getSources(const ConnectionEndpoint& device) const ;
-    bool addSource(AudioIO* component, size_t channel, const ConnectionEndpoint& device);
-    bool removeSource(AudioIO* component, size_t channel, const ConnectionEndpoint& device);
+    bool addPseudoSink(AudioIO* io, size_t channel);
+    bool removePseudoSink(AudioIO* io, size_t channel);
 
     void calculateTopologicalOrder();
     void reset();
 
 private:
-    /**
-     * @brief calculate the DAG via depth-first traversal from module to its inputs
-     * 
-     * @param module module pointer
-     * @param visited tracks visits during traversal
-     * @param result resulting ordered vector
-     */
     void topologicalSort(
-        AudioIO* module, 
+        AudioIO* io, 
         std::unordered_set<AudioIO*>& visited,
         std::vector<AudioIO*>& result    
     );

@@ -23,16 +23,16 @@
 struct AtomicDouble {
     std::atomic<double> value;
 
-    AtomicDouble() : value(0.0f) {}
-    AtomicDouble(double v) : value(v) {}
+    AtomicDouble() : value(0.0f){}
+    AtomicDouble(double v) : value(v){}
 
-    AtomicDouble(const AtomicDouble& other) {
+    AtomicDouble(const AtomicDouble& other){
         value.store(other.value.load(std::memory_order_relaxed),
                     std::memory_order_relaxed);
     }
 
-    AtomicDouble& operator=(const AtomicDouble& other) {
-        if (this != &other) {
+    AtomicDouble& operator=(const AtomicDouble& other){
+        if (this != &other){
             value.store(other.value.load(std::memory_order_relaxed),
                         std::memory_order_relaxed);
         }
@@ -40,7 +40,7 @@ struct AtomicDouble {
     }
 
     double get() const { return value.load(std::memory_order_relaxed); }
-    void set(double v) { value.store(v, std::memory_order_relaxed); }
+    void set(double v){ value.store(v, std::memory_order_relaxed); }
 
     operator double() const { return get(); }  // Allows implicit double usage
 };

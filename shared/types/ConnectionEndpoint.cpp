@@ -16,6 +16,8 @@
  */
 
 #include "types/ConnectionEndpoint.hpp"
+#include "types/ConnectionType.hpp"
+
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
 
@@ -40,7 +42,7 @@ ConnectionEndpoint ConnectionEndpoint::create(
         std::optional<size_t> index,
         std::optional<ParameterType> modulatedParam 
 ){
-    if ( socket.isAudio() ){
+    if ( socket.connectionType() == ConnectionType::Audio ){
         if ( !index.has_value() ){
             std::string err = fmt::format(
                 "cannot create ConnectionEndpoint with SocketType {}"
@@ -89,6 +91,10 @@ SocketType ConnectionEndpoint::socket() const {
     return socket_ ;
 }   
 
+ConnectionType ConnectionEndpoint::connectionType() const {
+    return socket_.connectionType();
+}
+
 const std::optional<size_t>& ConnectionEndpoint::index() const {
     return index_ ;
 }
@@ -104,21 +110,6 @@ const std::optional<ParameterType>& ConnectionEndpoint::modulatedParam() const {
 std::string ConnectionEndpoint::toString() const {
     json j = *this ;
     return j.dump();
-}
-
-size_t EndpointHash::operator()(const ConnectionEndpoint& endpoint) const {
-    size_t h = std::hash<NodeType::Value>()(endpoint.type());
-    h ^= std::hash<SocketType::Value>()(endpoint.socket()) << 1 ;
-    h ^= std::hash<int>()(endpoint.id()) << 1 ;
-
-    const auto& index = endpoint.index();
-    h ^= std::hash<bool>()(index.has_value()) << 1 ;
-    if ( index ) h ^= std::hash<size_t>()(*index) << 1 ;
-
-    const auto& param = endpoint.modulatedParam();
-    h ^= std::hash<bool>()(param.has_value()) << 1 ;
-    if ( param ) h ^= std::hash<ParameterType>()(*param) << 1 ;
-    return h ;
 }
 
 ConnectionEndpoint nlohmann::adl_serializer<ConnectionEndpoint>::from_json(const json& j){
@@ -144,7 +135,8 @@ ConnectionEndpoint nlohmann::adl_serializer<ConnectionEndpoint>::from_json(const
 
     std::optional<ParameterType> param = std::nullopt ;
     if ( j.contains("parameter") && j.at("parameter").is_string() ){
-        ParameterType p = stringToParameter(j.at("parameter"));
+        std::string s = j.at("parameter");
+        ParameterType p = ParameterType::fromString(s);
         param = p ;
     }
 
@@ -160,5 +152,5 @@ void nlohmann::adl_serializer<ConnectionEndpoint>::to_json(json& j, const Connec
     if ( index.has_value() ) j["index"] = index.value();
 
     const auto& param = endpoint.modulatedParam();
-    if ( param.has_value() ) j["parameter"] = GET_PARAMETER_TRAIT_MEMBER(param.value(), name);
+    if ( param.has_value() ) j["parameter"] = param->toString();
 }

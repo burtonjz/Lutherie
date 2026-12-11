@@ -50,6 +50,7 @@ public:
 
     NodeType type() const ;
     SocketType socket() const ;
+    ConnectionType connectionType() const ;
     
     const std::optional<size_t>& index() const ;
     int id() const ;
@@ -72,9 +73,26 @@ private:
     
 };
 
-struct EndpointHash {
-    size_t operator()(const ConnectionEndpoint& endpoint) const ;
-};
+// hashing
+namespace std {
+    template<>
+    struct hash<ConnectionEndpoint>{
+        size_t operator()(const ConnectionEndpoint& ep) const noexcept {
+            size_t h = std::hash<NodeType::Value>()(ep.type());
+            h ^= std::hash<SocketType::Value>()(ep.socket()) << 1 ;
+            h ^= std::hash<int>()(ep.id()) << 1 ;
+
+            const auto& index = ep.index();
+            h ^= std::hash<bool>()(index.has_value()) << 1 ;
+            if ( index ) h ^= std::hash<size_t>()(*index) << 1 ;
+
+            const auto& param = ep.modulatedParam();
+            h ^= std::hash<bool>()(param.has_value()) << 1 ;
+            if ( param ) h ^= std::hash<ParameterType::Value>()(*param) << 1 ;
+            return h ;
+        }
+    };
+}
 
 // JSON (de)serialization
 namespace nlohmann {

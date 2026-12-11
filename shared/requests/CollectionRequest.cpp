@@ -50,7 +50,7 @@ bool CollectionRequest::valid(const CollectionDescriptor& d) const {
         action == CollectionAction::SET ||
         action == CollectionAction::ADD_ALL
     ){
-        switch(d.structure){
+        switch(d.structure()){
         case CollectionStructure::INDEPENDENT:
             isValid = isValid && value.has_value() &&
                 value->is_number() ;
@@ -58,7 +58,7 @@ bool CollectionRequest::valid(const CollectionDescriptor& d) const {
         case CollectionStructure::GROUPED:    
             isValid = isValid && value.has_value() &&
                 value->is_array() && 
-                value->size() == d.groupSize ;
+                value->size() == d.groupSize() ;
             break ;
         case CollectionStructure::SYNCHRONIZED:
             isValid = isValid && value.has_value() &&
@@ -72,10 +72,10 @@ bool CollectionRequest::valid(const CollectionDescriptor& d) const {
 }
 
 bool CollectionRequest::validateSyncParams(const CollectionDescriptor& d, const json& value) const {
-    for ( auto p : d.params ){
-        std::string pName = std::string(GET_PARAMETER_TRAIT_MEMBER(p, name));
-        if ( !value.contains(pName) ) return false ;
-        if ( !value[pName].is_number() ) return false ;
+    for ( auto p : d.parameters() ){
+        std::string s = p.toString();
+        if ( !value.contains(s) ) return false ;
+        if ( !value[s].is_number() ) return false ;
     }
     return true ;
 }

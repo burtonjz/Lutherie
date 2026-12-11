@@ -101,8 +101,8 @@ QColor SocketWidget::getSocketColor(bool isHovered) const {
         case SocketType::ModulationInbound:
         case SocketType::ModulationOutbound:
             return isHovered ? Theme::SOCKET_MODULATION_LIGHT : Theme::SOCKET_MODULATION ;
-        case SocketType::SignalInbound:
-        case SocketType::SignalOutbound:
+        case SocketType::AudioInbound:
+        case SocketType::AudioOutbound:
             return isHovered ? Theme::SOCKET_SIGNAL_LIGHT : Theme::SOCKET_SIGNAL ;
         case SocketType::BufferInbound:
         case SocketType::BufferOutbound:

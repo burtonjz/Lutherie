@@ -18,6 +18,8 @@
 #ifndef __SHARED_SOCKET_TYPE_HPP_
 #define __SHARED_SOCKET_TYPE_HPP_
 
+#include "types/ConnectionType.hpp"
+
 #include <array>
 #include <stdexcept>
 #include <string>
@@ -30,8 +32,8 @@ public:
     enum Value : uint8_t {
         ModulationInbound,
         ModulationOutbound,
-        SignalInbound,
-        SignalOutbound,
+        AudioInbound,
+        AudioOutbound,
         MidiInbound,
         MidiOutbound,
         BufferInbound,
@@ -74,7 +76,7 @@ public:
     constexpr bool isInbound() const {
         switch (value_){
             case ModulationInbound:
-            case SignalInbound:
+            case AudioInbound:
             case MidiInbound:
             case BufferInbound:
                 return true;
@@ -83,28 +85,35 @@ public:
         }
     }
 
-    constexpr bool isAudio() const {
-        switch (value_){
-            case SignalInbound:
-            case SignalOutbound:
+    ConnectionType connectionType() const {
+        switch(value_){
+            case ModulationInbound:
+            case ModulationOutbound:
+                return ConnectionType::Modulation ;
+            case AudioInbound:
+            case AudioOutbound:
+                return ConnectionType::Audio ;
+            case MidiInbound:
+            case MidiOutbound:
+                return ConnectionType::Modulation ;
             case BufferInbound:
             case BufferOutbound:
-                return true ;
+                return ConnectionType::Buffer ;
             default:
-                return false ;
+                throw std::invalid_argument("Invalid SocketType specified.");
         }
     }
 
-    const SocketType getMatchingType() const {
+    SocketType getMatchingType() const {
         switch (value_){
             case ModulationInbound:
                 return ModulationOutbound ;
             case ModulationOutbound:
                 return ModulationInbound ;
-            case SignalInbound:
-                return SignalOutbound ;
-            case SignalOutbound:
-                return SignalInbound ;
+            case AudioInbound:
+                return AudioOutbound ;
+            case AudioOutbound:
+                return AudioInbound ;
             case MidiInbound:
                 return MidiOutbound ;
             case MidiOutbound:
@@ -133,11 +142,11 @@ private:
     };
 };
 
-inline void from_json(const json& j, SocketType& t) {
+inline void from_json(const json& j, SocketType& t){
     t = SocketType::fromString(j.get_ref<const std::string&>());
 }
 
-inline void to_json(json& j, const SocketType& t) {
+inline void to_json(json& j, const SocketType& t){
     j = t.toString();
 }
 

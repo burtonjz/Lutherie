@@ -30,7 +30,7 @@ public:
     size_t size() const { return storage_.size(); }
     size_t available() const { return size() - position_ ; }
     size_t position() const { return position_ ; }
-    std::span<float> data() { return storage_ ; }
+    std::span<float> data(){ return storage_ ; }
     std::span<const float> data() const { return storage_ ; }
 
     void advance(size_t count){
@@ -58,7 +58,7 @@ public:
         return position_ == size();
     }
 
-    void reset() {
+    void reset(){
         position_ = 0 ;
     }
 

@@ -34,7 +34,7 @@ private:
     SocketWidget* dragFromSocket_ ;
 
     std::vector<ConnectionCable*> cables_ ;
-    std::unordered_map<ConnectionRequest, ConnectionCable*, ConnectionRequestHash> req2Cable_ ;
+    std::unordered_map<ConnectionRequest, ConnectionCable*> req2Cable_ ;
 
 public:
     explicit ConnectionRenderer(

@@ -35,7 +35,7 @@ public:
             && dense_[sparse_[i]] == i ;
     }
 
-    bool insert(size_t i) {
+    bool insert(size_t i){
         if ( i >= N || contains(i) ) return false ;
         sparse_[i] = static_cast<uint8_t>(count_);
         dense_[count_++] = static_cast<uint8_t>(i);
@@ -51,7 +51,7 @@ public:
         --count_ ;
         return true ;
     }
-    void clear() { count_ = 0 ; }
+    void clear(){ count_ = 0 ; }
     size_t size() const { return count_ ; }
     std::span<const uint8_t> indices() const { return {dense_.data(), count_}; }
 };

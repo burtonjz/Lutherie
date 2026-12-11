@@ -50,7 +50,7 @@ ComponentNode::ComponentNode(ComponentModel* model, QGraphicsScene* scene, QGrap
     
     for ( size_t i = 0; i < d.numSignalInputs; ++i ){
         ConnectionEndpoint e = ConnectionEndpoint::create(
-            NodeType::COMPONENT, SocketType::SignalInbound, 
+            NodeType::COMPONENT, SocketType::AudioInbound, 
             model_->getId(), i
         );     
         SocketSpec spec(e);
@@ -77,7 +77,7 @@ ComponentNode::ComponentNode(ComponentModel* model, QGraphicsScene* scene, QGrap
 
     for ( size_t i = 0; i < d.numSignalOutputs; ++i ){
         ConnectionEndpoint e = ConnectionEndpoint::create(
-            NodeType::COMPONENT, SocketType::SignalOutbound, 
+            NodeType::COMPONENT, SocketType::AudioOutbound, 
             model_->getId(), i
         );     
         SocketSpec spec(e);

@@ -21,10 +21,10 @@
 #include "types/ParameterType.hpp"
 
 // forward declarations
-class Node ;
+class ComponentNode ;
 
 struct ModulationTarget {
-    Node* node ;
+    ComponentNode* node ;
     ParameterType param ;
     bool depth = false ;
 };

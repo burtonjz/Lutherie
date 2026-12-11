@@ -34,7 +34,7 @@ fs::path getExecutableDir(){
     ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
     SPDLOG_DEBUG("reading path to current executable...");
 
-    if ( count == -1 ) {
+    if ( count == -1 ){
         throw std::runtime_error("Could not determine executable path");
     }
 
@@ -66,12 +66,12 @@ fs::path getExecutableDir(){
         MAX_PATH
     );
 
-    if (size == 0) {
+    if ( size == 0 ){
         throw std::runtime_error("Could not determine executable path");
     }
 
     // Handle paths longer than MAX_PATH
-    if (size == MAX_PATH) {
+    if ( size == MAX_PATH ){
         std::vector<wchar_t> buffer(32768);
 
         size = GetModuleFileNameW(
@@ -80,7 +80,7 @@ fs::path getExecutableDir(){
             static_cast<DWORD>(buffer.size())
         );
 
-        if (size == 0 || size == buffer.size()) {
+        if (size == 0 || size == buffer.size()){
             throw std::runtime_error("Could not determine executable path");
         }
 
@@ -128,7 +128,7 @@ fs::path AppPaths::getUserConfigDir(){
     }
 
     const char* home = std::getenv("HOME");
-    if ( !home ) {
+    if ( !home ){
         throw std::runtime_error("Could not determine home directory");
     }
 

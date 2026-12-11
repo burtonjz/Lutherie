@@ -96,6 +96,7 @@ bool MidiEngine::selectDevice(int id){
     }
 
     selectedDevice_ = id ;
+    return true ;
 }
 
 void MidiEngine::midiCallback(

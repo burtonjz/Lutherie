@@ -18,6 +18,7 @@
 #ifndef CONNECTION_REQUEST_HPP_
 #define CONNECTION_REQUEST_HPP_
 
+#include "hashing/HashCombine.hpp"
 #include "types/ConnectionEndpoint.hpp"
 #include <nlohmann/json.hpp>
 
@@ -51,6 +52,7 @@ public:
 
     const ConnectionEndpoint& outbound() const ;
     const ConnectionEndpoint& inbound() const ;
+    ConnectionType type() const ;
     
     // if the endpoint matches either inbound or outbound
     bool partialMatch(const ConnectionEndpoint& other) const ;
@@ -58,9 +60,21 @@ public:
     std::string toString() const ;
 };
 
-struct ConnectionRequestHash {
-    size_t operator()(const ConnectionRequest& req) const ;
-};
+namespace std {
+    template<>
+    struct hash<ConnectionRequest>{
+        size_t operator()(const ConnectionRequest& req) const noexcept {
+            size_t seed = 0 ;
+            std::hash<ConnectionEndpoint> epHasher ;
+
+            shared::hashCombine(seed, epHasher(req.outbound()));
+            shared::hashCombine(seed, epHasher(req.inbound()));
+            shared::hashCombine(seed, std::hash<bool>()(req.modulatingDepth()));
+
+            return seed ;
+        }
+    };
+}
 
 // JSON (de)serialization
 namespace nlohmann {

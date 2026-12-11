@@ -169,10 +169,10 @@ bool ConnectionCable::isCompatible(SocketWidget* socket) const {
         return toType == SocketType::ModulationOutbound ;
     case SocketType::ModulationOutbound:
         return toType == SocketType::ModulationInbound ;
-    case SocketType::SignalInbound:
-        return toType == SocketType::SignalOutbound ;
-    case SocketType::SignalOutbound:
-        return toType == SocketType::SignalInbound ;
+    case SocketType::AudioInbound:
+        return toType == SocketType::AudioOutbound ;
+    case SocketType::AudioOutbound:
+        return toType == SocketType::AudioInbound ;
     case SocketType::BufferInbound:
         return toType == SocketType::BufferOutbound ;
     case SocketType::BufferOutbound:
@@ -264,8 +264,8 @@ QColor ConnectionCable::getCableColor() const
         case SocketType::ModulationInbound:
         case SocketType::ModulationOutbound:
             return Theme::CABLE_MODULATION ;
-        case SocketType::SignalInbound:
-        case SocketType::SignalOutbound:
+        case SocketType::AudioInbound:
+        case SocketType::AudioOutbound:
             return Theme::CABLE_SIGNAL ;
         case SocketType::BufferInbound:
         case SocketType::BufferOutbound:
@@ -423,11 +423,11 @@ QPointF ConnectionCable::getSocketDirectionVector(SocketWidget* socket){
     if ( ! socket ) return QPointF(0.0,0.0);
     
     switch(socket->getSpec().type()){
-        case SocketType::SignalInbound: // left
+        case SocketType::AudioInbound: // left
         case SocketType::MidiInbound: 
         case SocketType::BufferInbound:
             return QPointF(-1.0, 0);
-        case SocketType::SignalOutbound: // right
+        case SocketType::AudioOutbound: // right
         case SocketType::MidiOutbound:
         case SocketType::BufferOutbound:
             return QPointF(1.0, 0);

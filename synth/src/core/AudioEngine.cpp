@@ -18,13 +18,15 @@
 #include "core/AudioEngine.hpp"
 #include "core/AudioDevice.hpp"
 #include "core/NodeManager.hpp"
-#include "signal/SignalController.hpp"
+#include "core/MidiEngine.hpp"
 #include "config/Config.hpp"
+#include "dsp/math.hpp"
+#include "signal/SignalController.hpp"
 #include "types/ConnectionEndpoint.hpp"
+#include "types/ConnectionType.hpp"
 #include "types/NodeType.hpp"
 
 #include <spdlog/spdlog.h>
-
 
 AudioEngine* AudioEngine::instance(){
     static AudioEngine engine ;
@@ -32,190 +34,221 @@ AudioEngine* AudioEngine::instance(){
 }
 
 AudioEngine::AudioEngine():
+    ConnectionObserver(
+        {NodeType::COMPONENT},
+        {SocketType::ModulationInbound, SocketType::ModulationOutbound}
+    ),
+    chain_(),
     active_()
 {}
 
 AudioEngine::~AudioEngine(){
     stop();
     active_.clear();
+    inputs_.clear();
+    primary_ = nullptr ;
 }
 
-
-// void AudioEngine::initialize(){
-//     if ( initialized_ ){
-//         SPDLOG_ERROR("audio engine already initialized");
-//         return ;
-//     }
-
-//     initialized_ = true ;
-// }
-
 bool AudioEngine::prepare(){
-    // set config based on primary device
     if ( !primary_ ){
-        SPDLOG_ERROR("Cannot prepare audio engine: primary device not set.");
+        SPDLOG_ERROR(
+            "Cannot prepare audio engine: primary device not set."
+        );
         return false ;
-    } 
-    Config::set("audio.sample_rate", primary_->sampleRate());
-    
-    for ( auto* dev : active_ ){
-        dev->init();
     }
 
+    // Preserve the configured rate if the primary device supports it.
+    // Otherwise, fall back to its preferred sample rate.
+    auto globalRate = Config::get<uint32_t>("audio.sample_rate").value();
+    const auto& rates = primary_->info().sampleRates ;
+
+    if (
+        globalRate == 0 ||
+        std::find(rates.begin(), rates.end(), globalRate) == rates.end()
+    ){
+        globalRate = primary_->info().preferredSampleRate ;
+    }
+
+    if ( globalRate == 0 ){
+        SPDLOG_ERROR(
+            "Primary device '{}' has no valid sample rate.",
+            primary_->info().name
+        );
+        return false ;
+    }
+    Config::set("audio.sample_rate", globalRate);
+
+    for ( auto& dev : active_ ){
+        if ( !dev->init() ){
+            SPDLOG_ERROR(
+                "Failed to initialize audio device '{}'.",
+                dev->info().name
+            );
+            return false ;
+        }
+    }
+
+    initialized_ = true ;
     return true ;
 }
 
 void AudioEngine::start(){
-    if ( prepare() ){
-        SPDLOG_ERROR("Cannot start engine. Prerequisites are not met.");
+    if ( running_ ) return ;
+
+    if ( !prepare() ){
+        SPDLOG_ERROR(
+            "Cannot start engine. Prerequisites are not met."
+        );
         return ;
     }
 
-    for ( auto* dev : active_ ){
-        switch(dev->type()){
+    // Start devices one by one.
+    // If any device fails, stop everything already started.
+    for ( auto& dev : active_ ){
+        bool success = false ;
+        switch (dev->mode()){
         case AudioDevice::ADAC:
-            dev->start(AudioEngine::duplexCallback);
+            success = dev->start(AudioEngine::duplexCallback);
             break ;
         case AudioDevice::DAC:
-            dev->start(AudioEngine::playbackCallback);
+            success = dev->start(AudioEngine::playbackCallback);
             break ;
         case AudioDevice::ADC:
-            dev->start(AudioEngine::playbackCallback);
-            break ;
-        default:
+            success = dev->start(AudioEngine::recordCallback);
             break ;
         }
+
+        if ( !success ){
+            SPDLOG_ERROR(
+                "Failed to start audio device '{}'. "
+                "Rolling back engine startup.",
+                dev->info().name
+            );
+
+            stop();
+            return ;
+        }
     }
+
+    running_ = true ;
 }
 
 void AudioEngine::stop(){
-    for ( auto* dev : active_ ){
-        dev->stop();
-    }
+    for ( auto& dev : active_ ) dev->stop();
+    running_ = false ;
 }
 
 bool AudioEngine::started() const {
     return running_ ;
 }
 
-bool AudioEngine::activateDevice(uint32_t id, bool preferred){
+AudioDevice::Mode AudioEngine::fromInfo(const RtAudio::DeviceInfo& info) const {
+    if ( info.duplexChannels > 0 ) return AudioDevice::ADAC ;
+    if ( info.outputChannels > 0 ) return AudioDevice::DAC ;
+    return AudioDevice::ADC ;
+}
+
+bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
     if ( started() ){
-        SPDLOG_ERROR("cannot activate new device while engine is running.");
+        SPDLOG_ERROR("Cannot activate new device while engine is running.");
         return false ;
     }
 
     if ( !available_.contains(id) ){
-        SPDLOG_ERROR("cannot activate device id {}. Device unknown or unavailable.", id);
+        SPDLOG_ERROR(
+            "Cannot activate device id {}. Device unknown or unavailable.",
+            id
+        );
         return false ;
     }
 
-    AudioDevice* dev = new AudioDevice(available_.at(id));
+    const auto& info = available_.at(id);
+    AudioDevice::Mode mode = fromInfo(info);
 
-    // currently, only one output device supported
-    // so that it can serve as our global sampling rate
-    // (would need resampling for sinks in SignalController)
+    // Currently, only one output device is supported.
+    // It serves as our global sampling rate.
     if ( primary_ ){
-        switch (dev->type()){
+        switch (mode){
         case AudioDevice::DAC:
             SPDLOG_ERROR(
-                "Cannot activate device '{}'. Primary output already set and device has no inputs",
-                dev->info().name 
+                "Cannot activate device '{}'. "
+                "Primary output already set and device has no inputs.",
+                info.name
             );
-            delete dev ;
             return false ;
         case AudioDevice::ADAC:
             SPDLOG_INFO(
-                "Primary output already set. Device '{}' supports Duplex, but will be used for input only.",
-                dev->info().name
+                "Primary output already set. Device '{}' supports Duplex, "
+                "but will be used for input only.",
+                info.name
             );
-            dev->setType(AudioDevice::ADC);
+            mode = AudioDevice::ADC ;
             break ;
         default:
             break ;
         }
-    } else {
-        // register as primary device if device has inputs
-        if ( dev->inboundChannels() > 0 ){
-            primary_ = dev ;
-        }   
     }
-    
-    active_.push_back(dev);
 
-    // if ( preferred ){
-    //     // TODO, let this support a list instead of single values.
-    //     Config::set("audio.preferred_devices", deviceId);
-    // }
+    active_.push_back(std::make_unique<AudioDevice>(info, mode));
+    auto* dev = active_.back().get();
+
+    if ( !primary_ && dev->isOutputDevice() ) primary_ = dev ;
+    if ( dev->isInputDevice() ) inputs_.push_back(dev);
+    initialized_ = false ;
+
+    // TODO: Support a list of preferred devices.
+
+    for ( auto* obs : observers_ ){
+        obs->onDeviceActivated(dev);
+    }
 
     return true ;
 }
 
 bool AudioEngine::deactivateDevice(uint32_t id){
     if ( started() ){
-        SPDLOG_ERROR("cannot deactivate device while engine is running.");
+        SPDLOG_ERROR("Cannot deactivate device while engine is running.");
         return false ;
     }
 
-    auto it = std::find_if(active_.begin(), active_.end(), [id](AudioDevice* a){
-        return a->info().ID == id ;
-    });
+    auto it = std::find_if(
+        active_.begin(),
+        active_.end(),
+        [id](const auto& dev){
+            return dev->info().ID == id ;
+        }
+    );
 
     if ( it == active_.end() ){
-        SPDLOG_ERROR("cannot deactivate device id {}. Device not currently active.", id);
-        return false ;
-    }
-    
-    if ( (*it)->hasConnection() ){
-        SPDLOG_DEBUG(
-            "cannot remove device '{}': connections must be removed first.",
-            (*it)->info().name
+        SPDLOG_ERROR(
+            "Cannot deactivate device id {}. "
+            "Device not currently active.",
+            id
         );
         return false ;
     }
 
-    if ( (*it) == primary_ ){
-        primary_ = nullptr ;
+    auto* dev = it->get();
+
+    if ( dev == primary_ ) primary_ = nullptr ;
+
+    // Remove non-owning input reference before destroying the device.
+    std::erase(inputs_, dev);
+
+    for ( auto* obs : observers_ ){
+        obs->onDeviceDeactivated(dev);
     }
 
     active_.erase(it);
+    initialized_ = false ;
     return true ;
 }
 
-void AudioEngine::getDeviceConnections(int id, std::vector<ConnectionRequest>& requests) const {
-    AudioIO* m = NodeManager::instance()->getSignalComponent(id);
-    if ( !m ) return ;
-
-    for ( auto dev : active_ ){
-        for ( auto ep : dev->inboundEndpoints() ){
-            for ( const auto& s : SignalController::instance()->getSinks(ep) ){
-                if ( s.component == m ){
-                    auto devEp = ConnectionEndpoint::create(
-                        NodeType::COMPONENT, SocketType::SignalOutbound,
-                        id, s.index
-                    );
-                    requests.push_back(ConnectionRequest(devEp, ep));
-                }
-            }
-        }
-
-        for ( auto ep : dev->outboundEndpoints() ){
-            for ( const auto& s : SignalController::instance()->getSources(ep) ){
-                if ( s.component == m ){
-                    auto devEp = ConnectionEndpoint::create(
-                        NodeType::COMPONENT, SocketType::SignalOutbound,
-                        id, s.index
-                    );
-                    requests.push_back(ConnectionRequest(devEp, ep));
-                }
-            }
-        }
-    }
-}
-
-auto AudioEngine::getAvailableDevices(){
+auto AudioEngine::availableDevices(){
     RtAudio itf ;
 
     available_.clear();
+
     for ( auto id : itf.getDeviceIds() ){
         available_[id] = itf.getDeviceInfo(id);
     }
@@ -223,11 +256,11 @@ auto AudioEngine::getAvailableDevices(){
     return std::views::values(available_);
 }
 
-AudioDevice* AudioEngine::getPrimaryDevice(){
+AudioDevice* AudioEngine::primaryDevice(){
     return primary_ ;
 }
 
-const std::vector<AudioDevice*>& AudioEngine::getInputDevices() const {
+const std::vector<AudioDevice*>& AudioEngine::inputDevices() const {
     return inputs_ ;
 }
 
@@ -235,120 +268,224 @@ int AudioEngine::duplexCallback(
     void* outputBuffer,
     void* inputBuffer,
     uint32_t nBufferFrames,
-    double streamTime,
-    RtAudioStreamStatus status,
+    [[maybe_unused]] double streamTime,
+    [[maybe_unused]] RtAudioStreamStatus status,
     void* userData
 ){
-    AudioDevice* dev = static_cast<AudioDevice*>(userData);
+    auto* dev = static_cast<AudioDevice*>(userData);
 
-    if ( !dev->running() || !dev->hasConnection() ){
-
+    if ( !dev->running() || nBufferFrames > dev->MAX_CALLBACK_FRAMES ){
+        if ( outputBuffer ){
+            std::fill_n(
+                static_cast<double*>(outputBuffer),
+                nBufferFrames * dev->outboundChannels(),
+                0.0
+            );
+        }
+        return 1 ;
     }
-    if ( dev->isInputDevice() && dev->running() && dev->hasConnection() ){
-        const double* bufInput = static_cast<double*>(inputBuffer);
-        const size_t nChannels = dev->inputChannels();
 
-        // resampled is float, so this allows us to push either
+    if ( dev->isInputDevice() && inputBuffer ){
+        const auto* input = static_cast<const double*>(inputBuffer);
+        const size_t channels = dev->inboundChannels();
+
         auto pushToRing = [&](const auto* data, size_t frames){
-            // make sure we have space on all buffers first
-            for ( size_t c = 0; c < nChannels; ++c ){
-                if ( dev->inputBuffers_[c].writeSpace() < frames ){
-                    return ;
-                }
+            // Check all channels before writing any of them.
+            for ( size_t c = 0; c < channels; ++c ){
+                if ( dev->inboundBuffer(c).writeSpace() < frames ) return ;
             }
 
-            for ( size_t c = 0; c < nChannels; ++c ){
-                auto& ring = dev->inputBuffers_[c];
-                ring.pushStrided(data + c, nChannels, frames);
+            for ( size_t c = 0; c < channels; ++c ){
+                dev->inboundBuffer(c).pushStrided(
+                    data + c,
+                    channels,
+                    frames
+                );
             }
         };
 
         if ( dev->isGlobalSampleRate() ){
-            pushToRing(bufInput, nBufferFrames);
+            pushToRing(input, nBufferFrames);
         } else {
+            const size_t frames = dev->resample(
+                input, 
+                nBufferFrames, 
+                channels
+            );
             pushToRing(
-                dev->resampleScratchOut_.data(), 
-                dev->resample(bufInput, nBufferFrames, nChannels)
+                dev->resampleScratchOut_.data(),
+                frames
             );
         }
     }
-}
 
-int playbackCallback(
-    void* outputBuffer,
-    void* inputBuffer,
-    uint32_t nBufferFrames,
-    double streamTime,
-    RtAudioStreamStatus status,
-    void* userData
-){
-    AudioDevice* dev = static_cast<AudioDevice*>(userData);
-    double* output = static_cast<double*>(outputBuffer);
-    if ( !dev->running() ){
-        std::fill_n(output, nBufferFrames, 0.0);
-        return 1 ; // signal loop completion
-    }
-
-    if ( dev == AudioEngine::instance()->getPrimaryDevice() ){
-        processSignal()
-    }
-
-    // currently, we are configured to only support one output device
-    // if this changes, we'll need to leverage ring buffers for output as well,
-    // and rethink where we process midi.
-    if ( dev->isOutputDevice() ){
-        double* bufOutput = static_cast<double*>(outputBuffer);
-        if ( !dev->running() ){
-            std::fill_n(bufOutput, nBufferFrames, 0.0);
-            return 1 ; // fine to return here, even if input exists, it won't get processed
+    if ( dev->isOutputDevice() && outputBuffer ){
+        auto* output = static_cast<double*>(outputBuffer);
+        if ( dev == AudioEngine::instance()->primaryDevice() ){
+            processSignal(
+                output,
+                nBufferFrames,
+                static_cast<int>(dev->sampleRate()),
+                dev->outboundChannels()
+            );
+        } else {
+            std::fill_n(
+                output,
+                nBufferFrames * dev->outboundChannels(),
+                0.0
+            );
         }
-        
-
-        
     }
 
     return 0 ;
 }
 
-int recordCallback(
+int AudioEngine::playbackCallback(
     void* outputBuffer,
-    void* inputBuffer,
+    [[maybe_unused]] void* inputBuffer,
     uint32_t nBufferFrames,
-    double streamTime,
-    RtAudioStreamStatus status,
+    [[maybe_unused]] double streamTime,
+    [[maybe_unused]] RtAudioStreamStatus status,
     void* userData
 ){
+    auto* dev = static_cast<AudioDevice*>(userData);
+    auto* output = static_cast<double*>(outputBuffer);
 
+    if ( !dev->running() || nBufferFrames > dev->MAX_CALLBACK_FRAMES ){
+        if ( output ){
+            std::fill_n(
+                output,
+                nBufferFrames * dev->outboundChannels(),
+                0.0
+            );
+        }
+
+        return 1 ;
+    }
+
+    if ( !output ) return 0 ;
+
+    if ( dev == AudioEngine::instance()->primaryDevice() ){
+        processSignal(
+            output,
+            nBufferFrames,
+            static_cast<int>(dev->sampleRate()),
+            dev->outboundChannels()
+        );
+    } else {
+        std::fill_n(
+            output,
+            nBufferFrames * dev->outboundChannels(),
+            0.0
+        );
+    }
+
+    return 0 ;
 }
 
-void AudioEngine::processSignal(size_t frames, int sampleRate){
+int AudioEngine::recordCallback(
+    [[maybe_unused]] void* outputBuffer,
+    void* inputBuffer,
+    uint32_t nBufferFrames,
+    [[maybe_unused]] double streamTime,
+    [[maybe_unused]] RtAudioStreamStatus status,
+    void* userData
+){
+    auto* dev = static_cast<AudioDevice*>(userData);
+
+    if ( !dev->running() ) return 1 ;
+    if ( !inputBuffer ) return 0 ;
+
+    const auto* input = static_cast<const double*>(inputBuffer);
+    const size_t channels = dev->inboundChannels();
+
+    auto pushToRing = [&](const auto* data, size_t frames){
+        for ( size_t c = 0; c < channels; ++c ){
+            if ( dev->inboundBuffer(c).writeSpace() < frames ) return ;
+        }
+
+        for ( size_t c = 0; c < channels; ++c ){
+            dev->inboundBuffer(c).pushStrided(
+                data + c,
+                channels,
+                frames
+            );
+        }
+    };
+
+    if ( dev->isGlobalSampleRate() ){
+        pushToRing(input, nBufferFrames);
+    } else {
+        const size_t frames = dev->resample(
+            input, 
+            nBufferFrames, 
+            channels
+        );
+        pushToRing(
+            dev->resampleScratchOut_.data(),
+            frames
+        );
+    }
+
+    return 0 ;
+}
+
+void AudioEngine::processSignal(
+    double* output,
+    size_t frames,
+    int sampleRate,
+    size_t outputChannels
+){
     auto* engine = AudioEngine::instance();
     auto* signal = SignalController::instance();
 
-    // feed inputs into source nodes
-    for ( auto& dev : engine->getInputDevices() ){
-        for ( size_t i = 0; i < dev->outboundChannels(); ++i ){
-            auto& ring = dev->outboundBuffer(i);
+    if ( !output || outputChannels == 0 || sampleRate <= 0 ) return ;
+
+    // Start with silence. Any channels not written by the
+    // signal graph remain silent.
+    std::fill_n(
+        output,
+        frames * outputChannels,
+        0.0
+    );
+
+    // Feed inputs into source nodes
+    for ( auto* dev : engine->inputDevices() ){
+        for ( size_t i = 0; i < dev->inboundChannels(); ++i ){
+            auto& ring = dev->inboundBuffer(i);
             auto& scratch = dev->outboundScratch(i);
-            size_t size = ring.pop(scratch.data(), dev->bufferSize());
+
+            const size_t size = ring.pop(
+                scratch.data(),
+                frames
+            );
+
             if ( size < frames ){
-                std::fill(scratch.begin() + size, scratch.begin() + frames, 0.0);
+                std::fill(
+                    scratch.begin() + size,
+                    scratch.begin() + frames,
+                    0.0
+                );
             }
-            signal->populateSources(scratch.data(), frames);
+            dev->processBlock(frames);
         }
     }
-    
-    const float sampleDt = 1 / static_cast<float>(sampleRate);    
-    
-    MidiController::instance()->processEvents();
-        for (unsigned int i = 0; i < nBufferFrames; ++i){
-            NodeManager::instance()->runParameterModulation();
-            auto [output, outputSize] = SignalController::instance()->processFrame();
-            MidiController::instance()->tick(sampleDt);
-            for ( unsigned int j = 0 ; j < outputSize ; ++j ){
-                *bufOutput++ = dsp::fastAtan(output[j]);
-            }
-        }
-    NodeManager::instance()->flushAudioProbes();
-}
 
+    // Process Graph
+    auto* nm = NodeManager::instance();
+
+    const float sampleDt = 1.0f / static_cast<float>(sampleRate);
+    nm->flushMidiQueues();
+    for ( size_t i = 0; i < frames; ++i ){
+        nm->modulateParameters();
+        auto [frameOutput, outputSize] = signal->processSignalChain();
+        MidiEngine::instance()->tick(sampleDt);
+
+        const size_t channels = std::min(outputSize, outputChannels);
+        double* outFrame = output + i * outputChannels ;
+
+        for ( size_t j = 0; j < channels; ++j ){
+            outFrame[j] = dsp::fastAtan(frameOutput[j]);
+        }
+    }
+}
