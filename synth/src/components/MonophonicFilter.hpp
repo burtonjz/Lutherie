@@ -18,14 +18,14 @@
 #ifndef MONOPHONIC_FILTER_HPP_
 #define MONOPHONIC_FILTER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
 
 #include <vector>
 
 class MonophonicFilter :
-    public Node,    
+    public ComponentNode,    
     public ComponentInfo,
     public MidiProcessor
 {

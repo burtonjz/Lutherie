@@ -19,13 +19,13 @@
 #define BUFFER_OBSERVER_HPP_
 
 #include "interfaces/BufferRW.hpp"
-#include "routing/BufferConnection.hpp"
-#include <ranges>
+#include "interfaces/IOObserver.hpp"
+#include "routing/ConnectionSet.hpp"
 
 // forward declarations
 class BufferIO ;
 
-class BufferObserver {
+class BufferObserver : public IOObserver {
 public:
     // public event handles
     virtual void onBufferConnected(){ onBufferUpdated(); }
@@ -44,7 +44,7 @@ protected:
 
 private:
     friend BufferIO ;
-    BufferConnectionSet buffers_ ;
+    ConnectionSet<BufferIO> buffers_ ;
 
 };
 

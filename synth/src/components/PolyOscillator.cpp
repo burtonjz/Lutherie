@@ -23,7 +23,7 @@
 #include "config/Config.hpp"
 
 PolyOscillator::PolyOscillator(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::PolyOscillator),
     MidiObserver(),
     AudioProcessor(),

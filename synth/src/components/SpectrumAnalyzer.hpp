@@ -18,7 +18,7 @@
 #ifndef SPECTRUM_ANALYZER_COMPONENT_HPP_
 #define SPECTRUM_ANALYZER_COMPONENT_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
 #include <kissfft/kiss_fft.h>
@@ -27,7 +27,7 @@
 class kiss_fft_state ;
 
 class SpectrumAnalyzer : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public AudioAnalyzer
 {

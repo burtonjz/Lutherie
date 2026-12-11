@@ -15,31 +15,19 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef AUDIO_CONNECTION_HPP_
-#define AUDIO_CONNECTION_HPP_
+#ifndef DEVICE_NODE_HPP_
+#define DEVICE_NODE_HPP_
 
-#include <cstddef>
-#include <functional>
-#include <unordered_set>
+#include "core/Node.hpp"
 
-// forward declarations 
-class AudioIO ;
+class DeviceNode : public Node {
+private:
 
-struct AudioConnection {
-    AudioIO* audio ; 
-    size_t channel ; 
+public:
+    DeviceNode(int id):
+        Node(id, NodeType::DEVICE)
+    {}
 
-    bool operator==(const AudioConnection& other) const {
-        return audio == other.audio && channel == other.channel ;
-    }
 };
 
-struct ConnectionHash {
-    size_t operator()(const AudioConnection& conn) const {
-        return std::hash<AudioIO*>()(conn.audio) ^ (std::hash<size_t>()(conn.channel) << 1);
-    }
-};
-
-using AudioConnectionSet = std::unordered_set<AudioConnection, ConnectionHash> ;
-
-#endif // AUDIO_CONNECTION_HPP_
+#endif // DEVICE_NODE_HPP_

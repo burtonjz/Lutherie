@@ -18,7 +18,7 @@
  #ifndef FILE_HPP_
  #define FILE_HPP_
 
-#include "interfaces/FileListener.hpp"
+#include "interfaces/FileObserver.hpp"
 #include "capabilities/Capability.hpp"
 
 #include <filesystem>
@@ -29,33 +29,16 @@ using json = nlohmann::json ;
 class File : public Capability {
 protected:
     std::filesystem::path path_ ;
-    FileListener* listener_ ;
+    FileObserver* listener_ ;
     
 public:
-    explicit File(FileListener* listener = nullptr):
-        path_(""),
-        listener_(listener)
-    {}
+    File(Node& node, FileObserver* listener = nullptr);
 
-    const std::filesystem::path& getPath() const {
-        return path_ ;
-    }
+    const std::filesystem::path& path() const ;
+    FileStatus setPath(const std::string& path);
 
-    FileStatus setPath(const std::string& path){
-        path_ = path ;
-        if ( !std::filesystem::exists(path) ) return FileStatus::NotFound ;
-        if ( listener_ ) return listener_->onPathSet(path_);
-        return FileStatus::Ok ;
-    }
-
-    void toJson(json& out) const { 
-        out["path"] = path_.string(); 
-    }
-
-    FileStatus fromJson(const json& j){
-        if ( !j.contains("path") ) return FileStatus::Ok ;
-        return setPath(j["path"].get<std::string>());
-    }
+    void toJson(json& out) const ;
+    FileStatus fromJson(const json& j);
 };
 
 #endif // FILE_COMPONENT_HPP_

@@ -18,11 +18,11 @@
 #include "capabilities/AudioProbe.hpp"
 
 AudioProbe::AudioProbe(
-    NodeContext node,
+    Node& parent,
     AudioAnalyzer& analyzer, DataSink& sink, 
     size_t numInputs, size_t bufferSize
 ):
-    node_(node),
+    Capability(parent),
     analyzer_(analyzer),
     sink_(sink),
     numInputs_(numInputs),
@@ -47,11 +47,11 @@ void AudioProbe::onData(size_t ch, std::span<const double> data) noexcept {
     buffer_[ch]->push(data.data(), data.size());
 }
 
-void AudioProbe::processLoop() {
+void AudioProbe::processLoop(){
     size_t hopSize = analyzer_.hopSize();
     size_t windowStride = analyzer_.windowStride();
 
-    for (size_t ch = 0; ch < numInputs_; ++ch) {
+    for (size_t ch = 0; ch < numInputs_; ++ch){
         auto& buf = *buffer_[ch].get();
         auto& scratch = scratch_[ch];
         CaptureBuffer capture(capture_[ch]);
@@ -69,7 +69,7 @@ void AudioProbe::processLoop() {
 
         if ( !capture.full() ) continue ;
 
-        size_t numProcessed = analyzer_.process(
+        size_t numProcessed = analyzer_.analyze(
             ch,
             capture.data(),
             result
@@ -80,9 +80,10 @@ void AudioProbe::processLoop() {
 
         if ( numProcessed == 0 ) continue ;
 
+        const NodeContext& ctx = parentContext();
         DataApiHeader header = {
-            .type = node_.type,
-            .id = static_cast<uint32_t>(node_.id),
+            .type = ctx.type,
+            .id = static_cast<uint32_t>(ctx.id),
             .channel = static_cast<uint32_t>(ch),
             .size = numProcessed
         };

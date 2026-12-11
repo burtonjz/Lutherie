@@ -24,7 +24,7 @@
 #include <spdlog/spdlog.h>
 
 Oscilloscope::Oscilloscope(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Oscilloscope),
     AudioAnalyzer(
         Config::get<int>("analysis.oscilloscope.capture_size").value(),
@@ -40,7 +40,7 @@ Oscilloscope::Oscilloscope(int id):
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
 
     addCapability<Capability::AudioProbe>(
-        nodeContext(), *this, 
+        *this, 
         *StreamingApiHandler::instance(),
         inputs, bufSize
     );

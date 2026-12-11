@@ -24,11 +24,13 @@
 #include "interfaces/DataSink.hpp"
 #include "containers/CaptureBuffer.hpp"
 #include "containers/LockFreeRingBuffer.hpp"
-#include "contexts/NodeContext.hpp"
 
-class AudioProbe : public Capability, public AudioObserver {
+class AudioProbe : 
+    public Capability, 
+    public AudioObserver 
+
+{
 private:
-    NodeContext node_ ;
     AudioAnalyzer& analyzer_ ;
     DataSink& sink_ ;
 
@@ -36,14 +38,14 @@ private:
 
     // per input channel
     std::vector<std::unique_ptr<LockFreeRingBuffer<float>>> buffer_ ;
-    std::vector<std::vector<float>> captureStorage_;
-    std::vector<CaptureBuffer> capture_;
+    std::vector<std::vector<float>> captureStorage_ ;
+    std::vector<CaptureBuffer> capture_ ;
     std::vector<std::vector<float>> scratch_ ;
     std::vector<std::vector<float>> result_ ;
 
 public:
     explicit AudioProbe(
-        NodeContext node,
+        Node& parent,
         AudioAnalyzer& analyzer, 
         DataSink& sink,
         size_t numInputs, 

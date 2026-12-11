@@ -18,7 +18,7 @@
 #ifndef DELAY_HPP_
 #define DELAY_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
@@ -26,7 +26,7 @@
 #include "containers/DelayBuffer.hpp"
 
 class Delay : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public AudioProcessor
 {

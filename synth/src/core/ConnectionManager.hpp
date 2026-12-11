@@ -18,14 +18,26 @@
 #ifndef CONNECTION_MANAGER_HPP_
 #define CONNECTION_MANAGER_HPP_
 
+#include "contexts/NodeContext.hpp"
+#include "interfaces/NodeObserver.hpp"
 #include "requests/ConnectionRequest.hpp"
+#include "status/ConnectionStatus.hpp"
+#include "types/ConnectionEndpoint.hpp"
+
+#include <vector>
+#include <memory>
 
 // forward declarations
+class NodeManager ;
 class Node ;
+class ConnectionObserver ;
 
-class ConnectionManager {
+class ConnectionManager : public NodeObserver {
 private:
+    NodeManager* nm_ = nullptr ;
     std::vector<std::unique_ptr<ConnectionRequest>> connections_ ;
+
+    std::vector<ConnectionObserver*> observers_ ; // non-node observers only
     
     ConnectionManager();
 public:
@@ -36,21 +48,24 @@ public:
     ConnectionManager(ConnectionManager&&) = delete ;
     ConnectionManager& operator=(ConnectionManager&&) = delete ;
 
-    void onNodeRemoved(Node* node);
+    // Node Observer
+    void onNodeRemoved(Node* node) override ;
 
-    // bool handleConnection(const ConnectionRequest& connection);
-    // byId(int id, DeviceType typ);
-    // bool handleMidiConnection(ConnectionRequest connection);
-    // std::vector<ConnectionRequest> getComponentConnections(int id) const ;
-    // void getComponentConnections(int id, std::vector<ConnectionRequest>& requests) const ;
-    // bool handleModulationConnection(ConnectionRequest request);
-    // bool handleBufferConnection(ConnectionRequest request);
+    void registerObserver(ConnectionObserver* obs);
+    void unregisterObserver(ConnectionObserver* obs);
 
-    // void getComponentConnections(int id, std::vector<ConnectionRequest>& requests) const ;
-    // void getComponentMidiConnections(int id, std::vector<ConnectionRequest>& requests) const ;
-    // void getComponentAudioConnections(int id, std::vector<ConnectionRequest>& requests) const ;
-    // void getComponentModulationConnections(int id, std::vector<ConnectionRequest>& requests) const ;
-    // void getComponentBufferConnections(int id, std::vector<ConnectionRequest>& requests) const ;
+    std::vector<ConnectionRequest> nodeConnections(NodeContext ctx) const ;
+
+    ConnectionStatus handleRequest(ConnectionRequest&& req);
+
+private:
+    ConnectionStatus notifyHandlers(
+        Node& me, 
+        Node& other, 
+        const ConnectionEndpoint& epMe,
+        const ConnectionEndpoint& epOther,
+        const ConnectionRequest& req
+    );
 };
 
 #endif // CONNECTION_MANAGER_HPP_

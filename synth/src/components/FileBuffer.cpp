@@ -24,9 +24,9 @@
 #include <samplerate.h>
 
 FileBuffer::FileBuffer(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::FileBuffer),
-    FileListener(),
+    FileObserver(),
     BufferProcessor(),
     sampleRate_(0)
 {

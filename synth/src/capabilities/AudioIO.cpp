@@ -16,28 +16,27 @@
  */
 
 #include "capabilities/AudioIO.hpp"
+#include "core/Node.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include <spdlog/spdlog.h>
 
 AudioIO::AudioIO(
+    Node& parent, 
     AudioProcessor& processor,
     size_t inputs, size_t outputs
 ):
+    Capability(parent),
+    IO(inputs, outputs),
     processor_(processor),
-    observers_(),
     currentFrame_(0),
     sampleRate_(0),
     bufferSize_(0),
-    numInputs_(inputs),
-    numOutputs_(outputs),
-    input_(numInputs_),
-    output_(numOutputs_),
+    input_(numInputs()),
+    output_(numOutputs()),
     inputView_(),
     outputView_(),
     outputWrite_(),
-    accessor_(inputView_, outputWrite_, bufferSize_, sampleRate_),
-    inputEdges_(numInputs_),
-    outputEdges_(numOutputs_)
+    accessor_(inputView_, outputWrite_, bufferSize_, sampleRate_)
 {
     processor_.io_ = this ;
 }
@@ -72,58 +71,6 @@ void AudioIO::prepare(AudioContext audio){
     processor_.onPrepare(audio);
 }
 
-void AudioIO::addInputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel){
-    inputEdges_.at(toChannel).insert({edge, edgeChannel});
-}
-
-void AudioIO::removeInputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel){
-    inputEdges_.at(toChannel).erase({edge, edgeChannel});
-}
-
-void AudioIO::addOutputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).insert({edge, edgeChannel});
-}
-
-void AudioIO::removeOutputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).erase({edge, edgeChannel});
-}
-
-void AudioIO::addObserver(AudioObserver* obs, size_t channel){
-    if ( !obs ){
-        SPDLOG_ERROR("cannot add nullptr obs.");
-        return ;
-    }
-    auto& observers = observers_[channel];
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it != observers.end() ){
-        SPDLOG_ERROR("obs already added.");
-        return ;
-    }
-    observers.push_back(obs);
-}
-
-void AudioIO::removeObserver(AudioObserver* obs, size_t channel){
-    if ( !obs ){
-        SPDLOG_ERROR("cannot remove nullptr obs.");
-        return ;
-    }
-    auto& observers = observers_[channel];
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it == observers.end() ){
-        SPDLOG_ERROR("obs not currently added. Nothing to do.");
-        return ;
-    }
-    observers.erase(it);
-}
-
-size_t AudioIO::numInputs() const {
-    return numInputs_ ;
-}
-
-size_t AudioIO::numOutputs() const {
-    return numOutputs_ ;
-}
-
 double AudioIO::currentSample(size_t channel) const {
     return output_[channel][currentFrame_];
 }
@@ -140,14 +87,8 @@ BufferRead AudioIO::output(size_t channel) const {
     return outputView_[channel];
 }
 
-const AudioConnectionSet& AudioIO::inputEdges(size_t channel) const {
-    return inputEdges_[channel];
-}
-const AudioConnectionSet& AudioIO::outputEdges(size_t channel) const {
-    return outputEdges_[channel];
-}
-
 void AudioIO::processFrame(){
+    parent()->onAudioIOProcessFrame();
     aggregateInputFrame();
     processor_.processFrame(accessor_, currentFrame_);
 }
@@ -162,18 +103,18 @@ void AudioIO::tick(){
 }
 
 void AudioIO::aggregateInputFrame(){
-    for ( size_t ch = 0; ch < numInputs_; ++ch ){
+    for ( size_t ch = 0; ch < numInputs(); ++ch ){
         double& out = output_[ch][currentFrame_];
-        for ( const auto& edge : inputEdges_[ch] ){
-            out += edge.audio->lastSample(edge.channel);
-        }
+        forEachInputEdge(ch, [&](auto& edge){
+            out += edge.io->lastSample(edge.channel);
+        });
     } 
 }
 
-void AudioIO::notifyObservers() const {
-    for ( size_t ch = 0; ch < numOutputs_; ++ch ){
-        for ( auto& obs : observers_[ch] ){
-            obs->onData(ch, outputView_[ch]);
-        }
+void AudioIO::notifyObservers(){
+    for ( size_t ch = 0; ch < numOutputs(); ++ch ){
+        forEachObserver(ch, [&](auto& obs){
+             obs->onData(ch, outputView_[ch]);
+        });
     }
 }

@@ -47,12 +47,12 @@ public:
     size_t capacity() const { return buf_->capacity(); }
     bool empty() const { return buf_->empty(); }
 
-    void resize(size_t n) { buf_->resize(n); }
-    void reserve(size_t n) { buf_->reserve(n); }
-    void clear() { buf_->clear(); }
+    void resize(size_t n){ buf_->resize(n); }
+    void reserve(size_t n){ buf_->reserve(n); }
+    void clear(){ buf_->clear(); }
 
     template <typename It> 
-    void assign(It first, It last) { buf_->assign(first, last); }
+    void assign(It first, It last){ buf_->assign(first, last); }
 
     auto begin(){ return buf_->begin(); }
 

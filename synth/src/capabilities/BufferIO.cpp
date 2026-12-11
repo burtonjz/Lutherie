@@ -16,22 +16,16 @@
  */
 
 #include "capabilities/BufferIO.hpp"
-#include "interfaces/BufferRW.hpp"
-#include "interfaces/BufferProcessor.hpp"
-#include "routing/BufferConnection.hpp"
-#include "status/BufferStatus.hpp"
-#include <spdlog/spdlog.h>
+#include "interfaces/BufferObserver.hpp"
 
-BufferIO::BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs):
+BufferIO::BufferIO(Node& parent, BufferProcessor& processor, size_t inputs, size_t outputs):
+    Capability(parent),
+    IO(inputs, outputs),
     processor_(processor),
-    numInputs_(inputs),
-    numOutputs_(outputs),
     outputs_(outputs, std::vector<double>()),
     status_(outputs, BufferStatus::NotReady),
     inputViews_(inputs),
     outputViews_(outputs),
-    inputEdges_(inputs),
-    outputEdges_(outputs),
     sampleRate_(0)
 {
     processor_.io_ = this ;
@@ -40,64 +34,6 @@ BufferIO::BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs):
 void BufferIO::prepare(AudioContext audio){
     sampleRate_ = audio.sampleRate ;
     processor_.onPrepare(audio);
-}
-
-void BufferIO::addInputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel){
-    inputEdges_.at(toChannel).insert({edge, edgeChannel});
-    process(Event::Connected, toChannel);
-}
-
-void BufferIO::removeInputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel){
-    inputEdges_.at(toChannel).erase({edge, edgeChannel});
-    process(Event::Disconnected, toChannel);
-}
-
-void BufferIO::addOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).insert({edge, edgeChannel});
-}
-
-void BufferIO::removeOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).erase({edge, edgeChannel});
-}
-
-void BufferIO::addObserver(BufferObserver* obs, size_t ch){
-    if ( !obs ){
-        SPDLOG_ERROR("cannot add nullptr obs.");
-        return ;
-    }
-    auto& observers = observers_[ch];
-
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it != observers.end() ){
-        SPDLOG_ERROR("obs already added.");
-        return ;
-    }
-    observers.push_back(obs);
-    obs->buffers_.insert({.buffer=this, .channel=ch});
-}
-
-void BufferIO::removeObserver(BufferObserver* obs, size_t ch){
-    if ( !obs ){
-        SPDLOG_ERROR("cannot remove nullptr obs.");
-        return ;
-    }
-    auto& observers = observers_[ch];
-
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it == observers.end() ){
-        SPDLOG_ERROR("obs not currently added. Nothing to do.");
-        return ;
-    }
-    observers.erase(it);
-    obs->buffers_.erase({.buffer=this, .channel=ch});
-}
-
-size_t BufferIO::numInputs() const {
-    return numInputs_ ;
-}
-
-size_t BufferIO::numOutputs() const {
-    return numOutputs_ ;
 }
 
 FileStatus BufferIO::exportBuffer(std::string savePath){
@@ -113,7 +49,7 @@ FileStatus BufferIO::exportBuffer(std::string savePath){
     
     SF_INFO sfinfo{};
     sfinfo.samplerate = static_cast<int>(sampleRate_);
-    sfinfo.channels   = static_cast<int>(numOutputs_);
+    sfinfo.channels   = static_cast<int>(numOutputs());
     sfinfo.format     = saveFormat ;
 
     bool validFormat = sf_format_check(&sfinfo);
@@ -147,13 +83,12 @@ std::span<const BufferRead> BufferIO::inputView(size_t channel) const {
     return inputViews_[channel];
 }
 
-void BufferIO::rebuildInputViews(size_t channel){
-    auto& v = inputViews_[channel];
+void BufferIO::rebuildInputViews(size_t ch){
+    auto& v = inputViews_[ch];
     v.clear();
-    v.reserve(inputEdges_[channel].size());
-    for ( const BufferConnection& c : inputEdges_.at(channel)){
-        v.push_back(c.buffer->outputView(c.channel));
-    }
+    forEachInputEdge(ch, [&](auto& edge){
+        v.push_back(edge.io->outputView(edge.channel));
+    });
 }
 
 BufferRead BufferIO::outputView(size_t channel) const {
@@ -209,7 +144,7 @@ void BufferIO::notifyObservers(Event e, size_t changedInput) const {
 }
 
 void BufferIO::publishOutputs(){
-    for ( size_t ch = 0 ; ch < numOutputs_; ++ch ){
+    for ( size_t ch = 0 ; ch < numOutputs(); ++ch ){
         rebuildOutputView(ch);
     }
 
@@ -217,10 +152,10 @@ void BufferIO::publishOutputs(){
 }
 
 void BufferIO::notifyDownstream(){
-    for ( size_t ch = 0; ch < numOutputs_; ++ch ){
-        for ( const auto& conn : outputEdges_.at(ch) ){
-            conn.buffer->process(Event::Updated, ch);
-        }
+    for ( size_t ch = 0; ch < numOutputs(); ++ch ){
+        forEachOutputEdge(ch, [&](auto& edge){
+            edge.io->process(Event::Updated, ch);
+        });
     }
 }
 

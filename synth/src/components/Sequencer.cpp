@@ -23,7 +23,7 @@
 #include <spdlog/spdlog.h>
 
 Sequencer::Sequencer(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Sequencer),
     MidiProcessor(),
     ParameterObserver(),

@@ -40,9 +40,9 @@ def generate_components(dir: Path, template: Path):
         generated += f'#include "components/{component}.hpp"\n'
         generated += (
             f"template <> struct ComponentTypeTraits"
-            f"<ComponentType::{component}> {{\n"
+            f"<ComponentType::{component}>{{\n"
         )
-        generated += f"    using type = {component};\n"
+        generated += f"    using type = {component} ;\n"
         generated += "};\n\n"
 
     output = template.parent / "Components.hpp"
@@ -55,15 +55,13 @@ def generate_components(dir: Path, template: Path):
 
 def generate_component_type(dir: Path, template: Path):
     components = get_components(dir)
-    print("components:", components)
 
     generated = "".join(
-        f"    X({component}) \\\n"
-        for component in components
+        f"    X({component})" + (" \\\n" if i < len(components) - 1 else "\n")
+        for i, component in enumerate(components)
     )
 
     output = template.parent / "ComponentType.hpp"
-    print(f'output = {output.resolve()}')
 
     t = template.read_text()
     output.write_text(

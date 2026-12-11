@@ -19,49 +19,54 @@
 #define MIDI_HANDLER_HPP_
 
 #include "capabilities/Capability.hpp"
+#include "capabilities/IO.hpp"
 #include "containers/Mask.hpp"
 #include "midi/MidiNote.hpp"
-#include "routing/MidiConnection.hpp"
-
-#include <vector>
+#include "routing/ConnectionHandlerImpl.hpp"
+#include "types/ConnectionType.hpp"
+#include "types/SocketType.hpp"
 
 // forward declarations
+class MidiIO ; 
 class MidiProcessor ;
 class MidiObserver ;
 
-class MidiIO : public Capability {
+template <> struct ConnectionTraits<MidiIO> {
+    static constexpr bool inputEdge = false ;
+    static constexpr bool outputEdge = true ; 
+    static constexpr bool observer = true ; 
+    static constexpr bool modulation = false ; 
+
+    using TObserver = MidiObserver ;
+
+    static constexpr std::array supportedTypes {
+        ConnectionType::Midi
+    };
+
+    static constexpr std::array supportedSockets {
+        SocketType::MidiInbound
+    };
+};
+
+class MidiIO : 
+    public Capability,
+    public IO,
+    public ConnectionHandlerImpl<MidiIO>
+{
 private:
     using NoteMap = std::array<MidiNote,128> ;
 
     MidiProcessor& processor_ ;
-    
-    size_t numInputs_ ;
-    size_t numOutputs_ ;
 
     std::vector<NoteMap> notes_ ; 
     std::vector<Mask<128>> active_ ;
     
-    std::vector<MidiConnectionSet> outputEdges_ ;
-    std::vector<std::vector<MidiObserver*>> observers_ ;
-    
-
     std::vector<uint8_t> lastNotePressed_ ;
     std::vector<uint8_t> lastNoteReleased_ ;
     
 public:
-    MidiIO(MidiProcessor& processor, size_t inputs, size_t outputs);
+    MidiIO(Node& parent, MidiProcessor& processor, size_t inputs, size_t outputs);
     ~MidiIO() = default ;
-
-    size_t inputs() const ;
-    size_t outputs() const ;
-
-    void addOutputEdge(MidiIO* edge, size_t edgeChannel, size_t toChannel);
-    void removeOutputEdge(MidiIO* edge, size_t edgeChannel, size_t toChannel);
-
-    void addObserver(MidiObserver* obs, size_t ch = 0);
-    void removeObserver(MidiObserver* obs, size_t ch = 0);
-
-    std::span<MidiObserver* const> observers(size_t ch = 0) const ;
     
     void handleKeyPressed(MidiNote note, size_t ch = 0);
     void handleKeyReleased(MidiNote note, size_t ch = 0);

@@ -16,7 +16,12 @@
  */
 
 #include "core/NodeManager.hpp"
-#include "core/ConnectionManager.hpp"
+#include "core/DeviceNode.hpp"
+#include "components/Components.hpp" // IWYU pragma: keep
+#include "capabilities/Parameters.hpp" // IWYU pragma: keep
+#include "capabilities/MidiIO.hpp" // IWYU pragma: keep
+#include "interfaces/NodeObserver.hpp"
+#include <stdexcept>
 
 NodeManager* NodeManager::instance(){
     static NodeManager manager ;
@@ -26,26 +31,122 @@ NodeManager* NodeManager::instance(){
 NodeManager::NodeManager()
 {}
 
+void NodeManager::registerObserver(NodeObserver* obs){
+    if ( !obs ) return ;
 
-Node* NodeManager::node(int id) const {
-    if ( !components_.contains(id) ) return nullptr ;
-    return components_.at(id).get();
+    auto it = std::find(
+        observers_.begin(), 
+        observers_.end(),
+        obs
+    );
+
+    if ( it != observers_.end() ) return ;
+    observers_.push_back(obs);
 }
 
-Capability* NodeManager::asCapability(int id, Capability::Flags flag) const {
-    Node* n = node(id);
-    if ( !n ) return nullptr ;
-    return n->capability(flag);
+void NodeManager::unregisterObserver(NodeObserver* obs){
+    if ( !obs ) return ;
+
+    auto it = std::find(
+        observers_.begin(), 
+        observers_.end(),
+        obs
+    );
+
+    if ( it == observers_.end() ) return ;
+    observers_.erase(it);
 }
 
-void NodeManager::remove(int id){
-    auto* n = node(id);
+void NodeManager::notifyNodeAdded(Node* n){
+    for ( auto& obs: observers_ ){
+        obs->onNodeAdded(n);
+    }
+}
+
+void NodeManager::notifyNodeRemoved(Node* n){
+    for ( auto& obs : observers_ ){
+        obs->onNodeRemoved(n);
+    }
+}
+
+void NodeManager::cacheNodePointers(Node* n){
     if ( !n ) return ;
 
-    ConnectionManager::instance()->onNodeRemoved(n);
+    if ( n->capabilities() & Capability::Parameters ){
+        parameters_[n->nodeContext()] = n->capability<Capability::Parameters>();
+    }
+    
+    if ( n->capabilities() & Capability::MidiIO ){
+        midi_[n->nodeContext()] = n->capability<Capability::MidiIO>();
+    }
+}
 
-    SPDLOG_DEBUG("deleting node with id {} at address {}.", id, fmt::ptr(n));
+void NodeManager::onDeviceActivated(DeviceNode* dev){
+    if ( !dev ) return ;
+    devices_[dev->nodeId()] = dev ;
+    cacheNodePointers(dev);
+    notifyNodeAdded(dev);
+}
+
+void NodeManager::onDeviceDeactivated(DeviceNode* dev){
+    if ( !dev ) return ;
+    notifyNodeRemoved(dev);
+    devices_.erase(dev->nodeId());
+
+}
+
+Node* NodeManager::node(NodeContext ctx){
+    switch (ctx.type){
+    case NodeType::COMPONENT:
+        return component(ctx.id);
+    case NodeType::DEVICE:
+        return device(ctx.id);
+    default:
+        throw std::invalid_argument("invalid Node Type specified.");
+    }
+
+    if ( !components_.contains(ctx.id) ) return nullptr ;
+    return components_.at(ctx.id).get();
+}
+
+int NodeManager::createComponent(ComponentType typ){
+    int id = nextID_++ ;
+
+    // dispatch component
+    auto dispatch = [typ, id]() -> std::unique_ptr<ComponentNode> {
+        switch(typ){
+        #define X(NAME) \
+            case ComponentType::NAME: \
+                return std::make_unique<ComponentType_t<ComponentType::NAME>>(id); 
+            COMPONENT_TYPE_LIST
+        #undef X
+        default:
+            throw std::invalid_argument("Invalid component type");
+        }
+    };
+    components_.emplace(id, dispatch());
+
+    // cache pointers
+    Node* n = components_[id].get();
+    cacheNodePointers(n);
+    notifyNodeAdded(n);
+
+    return id ;
+}
+
+void NodeManager::removeComponent(int id){
+    auto* c = component(id);
+    if ( !c ) return ;
+    notifyNodeRemoved(c);
     components_.erase(id);
+    parameters_.erase(c->nodeContext());
+    midi_.erase(c->nodeContext());
+}
+
+Capability* NodeManager::asCapability(NodeContext ctx, Capability::Flags flag){
+    Node* n = node(ctx);
+    if ( !n ) return nullptr ;
+    return n->capability(flag);
 }
 
 void NodeManager::reset(){
@@ -53,16 +154,14 @@ void NodeManager::reset(){
     components_.clear();
 }
 
-json NodeManager::serializeNode(int id) const {
-    Node* n = node(id);
-    if ( !n ) return {};
-    return n->serialize();
+void NodeManager::modulateParameters(){
+    for ( auto [_, p] : parameters_ ){
+        p->modulate();
+    }
 }
 
-json NodeManager::serialize() const {
-    json output ;
-    for ( auto& [id, n] : components_ ){
-        output.push_back(n->serialize());
+void NodeManager::flushMidiQueues(){
+    for ( auto [_, m] : midi_ ){
+        m->processEvents();
     }
-    return output ;
 }

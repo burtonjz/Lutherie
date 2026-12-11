@@ -18,14 +18,14 @@
 #ifndef __MODULATOR_LINEAR_FADER_HPP_
 #define __MODULATOR_LINEAR_FADER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ModulationSource.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 
 class LinearFader : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public ModulationSource,
     public MidiProcessor 

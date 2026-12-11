@@ -18,10 +18,11 @@
 #ifndef MIDI_OBSERVER_HPP_
 #define MIDI_OBSERVER_HPP_
 
+#include "interfaces/IOObserver.hpp"
 #include "midi/MidiNote.hpp"
 #include <cstddef>
 
-class MidiObserver {
+class MidiObserver : public IOObserver {
 public:
     void onKeyEvent(const MidiNote& note){
         switch(note.status()){

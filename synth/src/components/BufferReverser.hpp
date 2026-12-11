@@ -18,12 +18,12 @@
 #ifndef BUFFER_REVERSER_HPP_
 #define BUFFER_REVERSER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 
 class BufferReverser : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public BufferProcessor
 {

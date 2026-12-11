@@ -15,31 +15,16 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef BUFFER_CONNECTION_HPP_
-#define BUFFER_CONNECTION_HPP_
+#ifndef DEVICE_OBSERVER_HPP_
+#define DEVICE_OBSERVER_HPP_
 
-#include <cstddef>
-#include <functional>
-#include <unordered_set>
+// forward declarations
+class DeviceNode ;
 
-//forward declarations
-class BufferIO ;
-
-struct BufferConnection {
-    BufferIO* buffer ;
-    size_t channel ;
-
-    bool operator==(const BufferConnection& other) const {
-        return buffer == other.buffer && channel == other.channel ;
-    }
+class DeviceObserver {
+public:
+    virtual void onDeviceActivated(DeviceNode*){};
+    virtual void onDeviceDeactivated(DeviceNode*){};
 };
 
-struct BufferHash {
-    size_t operator()(const BufferConnection& conn) const {
-        return std::hash<BufferIO*>()(conn.buffer) ^ (std::hash<size_t>()(conn.channel) << 1);
-    }
-};
-
-using BufferConnectionSet = std::unordered_set<BufferConnection, BufferHash> ;
-
-#endif // BUFFER_CONNECTION_HPP_
+#endif // DEVICE_OBSERVER_HPP_

@@ -18,14 +18,14 @@
 #ifndef SEQUENCER_HPP_
 #define SEQUENCER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/MidiProcessor.hpp"
 
 class Sequencer :
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public MidiProcessor,
     public ParameterObserver

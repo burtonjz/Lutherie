@@ -15,15 +15,19 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef FILE_LISTENER_HPP_
-#define FILE_LISTENER_HPP_
+#ifndef CONNECTION_STATUS_HPP_
+#define CONNECTION_STATUS_HPP_
 
-#include "status/FileStatus.hpp"
-#include <filesystem>
-
-struct FileListener {
-    virtual ~FileListener() = default ;
-    virtual FileStatus onPathSet(const std::filesystem::path&) = 0 ;
+enum class ConnectionStatus {
+    Ok,
+    Ignore,
+    InvalidNode,
+    InvalidDerivation,
+    InvalidChannel,
+    DuplicateConnection,
+    MissingOnRemove,
+    InvalidParameter,
+    NotModulatable
 };
 
-#endif // FILE_LISTENER_HPP_
+#endif // CONNECTION_STATUS_HPP_

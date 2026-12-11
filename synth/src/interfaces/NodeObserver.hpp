@@ -15,10 +15,16 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef DEVICE_HPP_
-#define DEVICE_HPP_
+#ifndef NODE_OBSERVER_HPP_
+#define NODE_OBSERVER_HPP_
 
-class Device {
+// forward declarations
+class Node ;
+
+class NodeObserver {
+public:
+    virtual void onNodeAdded(Node*){};
+    virtual void onNodeRemoved(Node*){};
 };
 
-#endif // DEVICE_HPP_
+#endif // NODE_OBSERVER_HPP_

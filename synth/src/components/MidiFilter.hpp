@@ -18,13 +18,13 @@
 #ifndef __MIDI_FILTER_HPP_
 #define __MIDI_FILTER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 
 class MidiFilter :
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public MidiProcessor
 {

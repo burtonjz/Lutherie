@@ -21,7 +21,8 @@
 #include "params/SlotBank.hpp"
 #include <stdexcept>
 
-Parameters::Parameters(ParameterObserver* obs):
+Parameters::Parameters(Node& parent, ParameterObserver* obs):
+    Capability(parent),
     banks_(),
     unitBank_(),
     definitions_(),
@@ -329,49 +330,6 @@ void Parameters::modulate(){
     modulatable_.forEach([&](size_t i){
         definitions_[i]->modulateSlots();
     });
-}
-
-ParamStatus Parameters::setModulation(ParameterType p, const ModulationSource* m, ModulationData d){
-    auto* param = definition(p);
-    if ( !param ) return ParamStatus::NoSuchParameter ;
-    if ( !m ) return ParamStatus::NullSource ;
-    if ( !param->config().supports().modulatable ) 
-        return ParamStatus::NotModulatable ;
-
-    param->setModulation(m, withExpectedDefaults(m, std::move(d)));
-    return ParamStatus::Ok ;
-}
-
-ParamStatus Parameters::removeModulation(ParameterType p){
-    auto* param = definition(p);
-    if ( !param ) return ParamStatus::NoSuchParameter ;
-    param->removeModulation();
-    return ParamStatus::Ok ;
-}
-
-ParamStatus Parameters::setDepthModulation(ParameterType p, const ModulationSource* m, ModulationData d ){
-    auto* param = definition(p);
-    if ( !param ) return ParamStatus::NoSuchParameter ;
-
-    auto* depth = param->depth();
-    if ( !depth ) return ParamStatus::NoDepth ;                
-    if ( !m ) return ParamStatus::NullSource ;
-    if ( !depth->config().supports().modulatable ) 
-        return ParamStatus::NotModulatable ;
-
-    depth->setModulation(m, withExpectedDefaults(m, std::move(d)));
-    return ParamStatus::Ok ;
-}
-
-ParamStatus Parameters::removeDepthModulation(ParameterType p){
-    auto* param = definition(p);
-    if ( !param ) return ParamStatus::NoSuchParameter ;
-    
-    auto* depth = param->depth();
-    if ( !depth ) return ParamStatus::NoDepth ;                
-
-    depth->removeModulation();
-    return ParamStatus::Ok ;
 }
 
 OrderedSlotBank& Parameters::createOrderedBank(OrderedBankConfig cfg){

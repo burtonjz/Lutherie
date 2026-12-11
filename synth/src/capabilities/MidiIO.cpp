@@ -16,75 +16,33 @@
  */
 
 #include "capabilities/MidiIO.hpp"
-#include "interfaces/MidiObserver.hpp"
+#include "interfaces/MidiObserver.hpp" // IWYU pragma: keep
 #include "interfaces/MidiProcessor.hpp"
 #include "midi/MidiNote.hpp"
-#include <algorithm>
 #include <spdlog/spdlog.h>
 
 
-MidiIO::MidiIO(MidiProcessor& processor, size_t inputs, size_t outputs):
+MidiIO::MidiIO(Node& parent, MidiProcessor& processor, size_t inputs, size_t outputs):
+    Capability(parent),
+    IO(inputs, outputs),
     processor_(processor),
-    numInputs_(inputs),
-    numOutputs_(outputs),
-    notes_(numOutputs_),
-    active_(numOutputs_),
-    outputEdges_(numOutputs_),
-    observers_(numOutputs_),
-    lastNotePressed_(MidiNote::INVALID, numOutputs_),
-    lastNoteReleased_(MidiNote::INVALID, numOutputs_)
+    notes_(outputs),
+    active_(inputs),
+    lastNotePressed_(MidiNote::INVALID, outputs),
+    lastNoteReleased_(MidiNote::INVALID, outputs)
 {
     assert(outputs > 1);
 
     // friend: help construct processor
     processor_.io_ = this ;
-    for ( size_t i = 0 ; i < numOutputs_ ; i++ ){
+    for ( size_t i = 0 ; i < numOutputs() ; i++ ){
         processor.queues_.push_back(std::make_unique<MidiEventQueue>());
     }
 }
 
-size_t MidiIO::inputs() const { 
-    return numInputs_ ; 
-}
-
-size_t MidiIO::outputs() const { 
-    return numOutputs_ ; 
-}
-
-void MidiIO::addOutputEdge(MidiIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).insert({edge, edgeChannel});
-}
-
-void MidiIO::removeOutputEdge(MidiIO* edge, size_t edgeChannel, size_t toChannel){
-    outputEdges_.at(toChannel).erase({edge, edgeChannel});
-}
-
-void MidiIO::addObserver(MidiObserver* obs, size_t ch){
-    assert ( ch < numInputs_ );
-    auto& observers = observers_[ch];
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it != observers.end() ) return ;
-    observers.push_back(obs);
-    obs->numConnections_++ ;
-}
-
-void MidiIO::removeObserver(MidiObserver* obs, size_t ch){
-    assert ( ch < numInputs_ );
-    auto& observers = observers_[ch];
-    auto it = std::find(observers.begin(), observers.end(), obs);
-    if ( it == observers.end() ) return ;
-    observers.erase(it);
-    obs->numConnections_-- ;
-}
-
-std::span<MidiObserver* const> MidiIO::observers(size_t ch) const {
-    assert( ch < numInputs_ );
-    return observers_[ch] ;
-}
-
 void MidiIO::setActive(uint8_t note, size_t ch){
     assert( note < 128 );
-    assert( ch < numInputs_ );
+    assert( ch < numInputs() );
 
     const auto& n = notes_[ch][note];
     switch( n.status() ){
@@ -111,20 +69,20 @@ void MidiIO::handleKeyReleased(MidiNote note, size_t ch){
     processor_.handleKeyReleased(std::move(note), ch);
 };
 
-void MidiIO::handlePitchbend(float pitchbend, size_t ch){
-    // just a simple observe + pass
-    for ( auto* obs : observers_[ch] ){
-        obs->onPitchbend(pitchbend);
-    }
-
-    for ( auto& conn : outputEdges_[ch] ){
-        conn.midi->handlePitchbend(pitchbend);
+void MidiIO::handlePitchbend(float pitchbend, size_t midiChannel){
+    for ( size_t ch = 0; ch < numOutputs(); ++ch ){
+        forEachObserver(ch, [&](auto& obs){
+            obs->onPitchbend(pitchbend);
+        });
+        forEachOutputEdge(ch, [&](auto& edge){
+            edge.io->handlePitchbend(pitchbend, midiChannel);
+        });
     }
 };
 
 void MidiIO::processEvents(){
     MidiNote note ;
-    for ( size_t ch = 0 ; ch < numOutputs_ ; ++ch ){
+    for ( size_t ch = 0 ; ch < numOutputs() ; ++ch ){
         while ( processor_.queues_[ch]->pop(note) ){
             processEvent(std::move(note), ch);
         }
@@ -151,31 +109,31 @@ void MidiIO::processEvent(MidiNote note, size_t ch){
     }
 
     // notify observers
-    for ( auto* obs : observers_[ch] ){
+    forEachObserver(ch, [&](auto& obs){
         obs->onKeyEvent(notes[v]);
-    }
-
+    });
+    
     // notify downstream
     // OFF -> RELEASE to behave same as raw midi
-    for ( auto& conn : outputEdges_[ch] ){
+    forEachOutputEdge(ch, [&](auto& edge){
         switch(notes[v].status()){
         case NoteStatus::PRESSED:
         case NoteStatus::REPRESSED:
-            conn.midi->handleKeyPressed(note, conn.channel);
+            edge.io->handleKeyPressed(note, edge.channel);
             break ;
         case NoteStatus::OFF:
-            conn.midi->handleKeyReleased(note, conn.channel);
+            edge.io->handleKeyReleased(note, edge.channel);
             break ;
         default:
             break ;
         }
-    }
+    }); 
 }
 
 void MidiIO::tick(float dt){
     processor_.onTick(dt); 
 
-    for ( size_t ch = 0; ch < numOutputs_; ++ch ){
+    for ( size_t ch = 0; ch < numOutputs(); ++ch ){
         active_[ch].forEach([&](size_t n){
             auto& note = notes_[ch][n];
 
@@ -196,7 +154,7 @@ void MidiIO::reset(){
     processEvents();
 
     processor_.onReset(); 
-    for ( size_t ch = 0; ch < numOutputs_; ++ch ){
+    for ( size_t ch = 0; ch < numOutputs(); ++ch ){
         lastNotePressed_[ch]  = MidiNote::INVALID ;
         lastNoteReleased_[ch] = MidiNote::INVALID ;
 

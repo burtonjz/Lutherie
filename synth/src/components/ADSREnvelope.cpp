@@ -27,7 +27,7 @@
 #include "types/ParameterType.hpp"
 
 ADSREnvelope::ADSREnvelope(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::ADSREnvelope),
     ModulationSource(
         ModulatorRange::UNIPOLAR, {
@@ -121,9 +121,9 @@ double ADSREnvelope::handleADS(float startLevel, float time) const {
     auto decay = decay_.modulatedValue();
     auto sustain = sustain_.modulatedValue();
 
-    if ( time <= attack ) {
+    if ( time <= attack ){
         return startLevel + ( 1.0f - startLevel ) * (time / attack) ;
-    } else if ( time <= (attack + decay) ) {
+    } else if ( time <= (attack + decay) ){
         return 1.0f - (1.0f - sustain) * ((time - attack) / decay );
     } else {
         return sustain ;

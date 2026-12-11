@@ -18,7 +18,7 @@
 #ifndef STREAM_RECORDER_HPP_
 #define STREAM_RECORDER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
 #include "interfaces/BufferProcessor.hpp"
@@ -26,7 +26,7 @@
 #include "interfaces/ParameterAccessor.hpp"
 
 class StreamRecorder : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public AudioAnalyzer,
     public BufferProcessor,

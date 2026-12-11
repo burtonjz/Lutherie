@@ -24,7 +24,7 @@
 #include <spdlog/spdlog.h>
 
 SpectrumAnalyzer::SpectrumAnalyzer(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::SpectrumAnalyzer),
     AudioAnalyzer(
         Config::get<unsigned int>("analysis.spectrum_analyzer.capture_size").value(),
@@ -53,7 +53,7 @@ SpectrumAnalyzer::SpectrumAnalyzer(int id):
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
 
     addCapability<Capability::AudioProbe>(
-        nodeContext(), *this, 
+        *this, 
         *StreamingApiHandler::instance(),
         inputs, bufSize
     );

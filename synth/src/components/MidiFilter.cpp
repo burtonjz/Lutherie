@@ -7,7 +7,7 @@
 #include "meta/ComponentRegistry.hpp"
 
 MidiFilter::MidiFilter(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::ADSREnvelope),
     MidiProcessor(),
     midiValue_(createParameterAccessor())

@@ -20,33 +20,50 @@
 
 
 #include "capabilities/Capability.hpp"
-#include "meta/CollectionDescriptor.hpp"
-#include "params/ModulationParameter.hpp"
 #include "containers/Mask.hpp"
-#include "params/SlotBank.hpp"
-#include "params/SlotBankConfig.hpp"
-#include "interfaces/ModulationSource.hpp"
-#include "interfaces/ParameterAccessor.hpp"
+#include "interfaces/SlotManager.hpp"
+#include "meta/CollectionDescriptor.hpp"
+#include "routing/ConnectionHandlerImpl.hpp"
+#include "types/ConnectionType.hpp"
 #include "types/ParameterType.hpp"
-#include "types/ParameterConfig.hpp"
-#include "status/ParamStatus.hpp"
+#include "types/SocketType.hpp"
+#include "routing/ConnectionTraits.hpp"
+#include <array>
 #include <set>
-#include <stdexcept>
 
 // forward declarations
-struct CollectionRequest ;
+class Parameters ;
 class ParameterDefinition ;
 struct ParameterObserver ;
 class OrderedSlotBank ;
 class PooledSlotBank ;
 class SlotBank ;
 
-class Parameters : public Capability {
+
+template <> struct ConnectionTraits<Parameters> {
+    static constexpr bool inputEdge = false ;
+    static constexpr bool outputEdge = false ; 
+    static constexpr bool observer = false ; 
+    static constexpr bool modulation = true ; 
+
+    static constexpr std::array supportedTypes {
+        ConnectionType::Modulation
+    };
+
+    static constexpr std::array supportedSockets {
+        SocketType::ModulationOutbound
+    };
+};
+
+class Parameters : 
+    public Capability,
+    public ConnectionHandlerImpl<Parameters>
+{
 private:
     using Definitions = std::array<std::unique_ptr<ParameterDefinition>, ParameterType::count> ;
     using ParameterToBank = std::array<SlotBank*, ParameterType::count> ;
     using BankToDefinitions = std::unordered_map<SlotBank*, Mask<ParameterType::count>> ;
-    using Collections = std::unordered_map<CollectionDescriptor, std::vector<ParameterDefinition*>, CollectionHash> ;
+    using Collections = std::unordered_map<CollectionDescriptor, std::vector<ParameterDefinition*>> ;
 
     std::vector<std::unique_ptr<SlotBank>> banks_ ;
     OrderedSlotBank* unitBank_ ; // used for single-instance, individual parameters
@@ -69,7 +86,7 @@ private:
     bool freezeCreation_ = false ;
 
 public:
-    explicit Parameters(ParameterObserver* obs = nullptr);
+    Parameters(Node& parent, ParameterObserver* obs = nullptr);
     ~Parameters() = default ;
 
     Parameters(const Parameters&) = delete ;
@@ -161,10 +178,6 @@ public:
     void observe(ParameterType p);
 
     void modulate();
-    ParamStatus setModulation(ParameterType p, const ModulationSource* m, ModulationData d = {});
-    ParamStatus removeModulation(ParameterType p);
-    ParamStatus setDepthModulation(ParameterType p, const ModulationSource* m, ModulationData d = {});
-    ParamStatus removeDepthModulation(ParameterType p);
 
 private:
     bool parameterAvailable(uint8_t idx) const ;

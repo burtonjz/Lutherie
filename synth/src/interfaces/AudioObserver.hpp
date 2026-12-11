@@ -18,9 +18,10 @@
 #ifndef AUDIO_OBSERVER_HPP_
 #define AUDIO_OBSERVER_HPP_
 
+#include "interfaces/IOObserver.hpp"
 #include <span>
 
-class AudioObserver {
+class AudioObserver : public IOObserver {
 public:
     virtual ~AudioObserver() = default ;
     virtual void onData(size_t ch, std::span<const double> data) noexcept = 0 ;

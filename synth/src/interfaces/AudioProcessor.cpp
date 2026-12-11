@@ -21,3 +21,7 @@
 double AudioProcessor::currentSample(size_t channel) const {
     return io_->currentSample(channel);
 }
+
+AudioAccessor& AudioProcessor::accessor(){
+    return io_->accessor_ ;
+}

@@ -24,7 +24,7 @@
 #include "dsp/NoiseGenerator.hpp"
 
 Oscillator::Oscillator(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Oscillator),
     AudioProcessor(),
     ModulationSource(ModulatorRange::BIPOLAR, {}),

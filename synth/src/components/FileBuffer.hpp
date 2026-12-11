@@ -18,16 +18,16 @@
 #ifndef FILE_BUFFER_HPP_
 #define FILE_BUFFER_HPP_
 
-#include "core/Node.hpp"
-#include "interfaces/FileListener.hpp"
+#include "core/ComponentNode.hpp"
+#include "interfaces/FileObserver.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include <sndfile.h>
 
 class FileBuffer : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
-    public FileListener,
+    public FileObserver,
     public BufferProcessor
 {
 private:

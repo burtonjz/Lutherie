@@ -18,26 +18,48 @@
 #ifndef AUDIO_IO_HPP_
 #define AUDIO_IO_HPP_
 
-#include <cstddef>
-
-#include "contexts/AudioContext.hpp"
 #include "capabilities/Capability.hpp"
+#include "capabilities/IO.hpp"
+#include "contexts/AudioContext.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/AudioObserver.hpp"
 #include "interfaces/BufferRW.hpp"
-#include "routing/AudioConnection.hpp"
+#include "routing/ConnectionHandler.hpp"
+#include "routing/ConnectionHandlerImpl.hpp"
 
-class AudioIO : public Capability {
+#include <cstddef>
+
+class AudioIO ; 
+
+template <> struct ConnectionTraits<AudioIO> {
+    static constexpr bool inputEdge = true ; 
+    static constexpr bool outputEdge = true ; 
+    static constexpr bool observer = true ; 
+    static constexpr bool modulation = false ; 
+
+    using TObserver = AudioObserver ;
+
+    static constexpr std::array supportedTypes {
+        ConnectionType::Audio
+    };
+
+    static constexpr std::array supportedSockets {
+        SocketType::AudioInbound,
+        SocketType::AudioOutbound
+    };
+};
+
+class AudioIO : 
+    public Capability,
+    public IO,
+    public ConnectionHandlerImpl<AudioIO>
+{
 private:
     AudioProcessor& processor_ ;
-    std::vector<std::vector<AudioObserver*>> observers_ ;
 
     size_t currentFrame_ ;
     double sampleRate_ ;
     size_t bufferSize_ ;
-
-    size_t numInputs_ ;
-    size_t numOutputs_ ;
 
     std::vector<std::vector<double>> input_ ; // aggregated per-sample
     std::vector<std::vector<double>> output_ ;
@@ -48,43 +70,28 @@ private:
 
     AudioAccessor accessor_ ;
 
-    std::vector<AudioConnectionSet> inputEdges_ ;
-    std::vector<AudioConnectionSet> outputEdges_ ;
-
 public:
-    AudioIO(AudioProcessor& processor, size_t inputs, size_t outputs);
+    AudioIO(Node& parent, AudioProcessor& processor, size_t inputs, size_t outputs);
     
     AudioIO(const AudioIO&) = delete ;
     AudioIO& operator=(const AudioIO&) = delete ;
 
     void prepare(AudioContext audio);
 
-    void addInputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel);
-    void removeInputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel);
-
-    void addOutputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel);
-    void removeOutputEdge(AudioIO* edge, size_t edgeChannel, size_t toChannel);
-
-    void addObserver(AudioObserver* obs, size_t channel);
-    void removeObserver(AudioObserver* obs, size_t channel);
-
-    size_t numInputs() const ;
-    size_t numOutputs() const ;
-
     double currentSample(size_t channel) const ;
     double lastSample(size_t channel) const ;
 
     BufferRead output(size_t channel) const ;
 
-    const AudioConnectionSet& inputEdges(size_t channel) const ;
-    const AudioConnectionSet& outputEdges(size_t channel) const ;
-
     void processFrame();
+
     void tick();
     
 private:
+    friend AudioProcessor ;
+
     void aggregateInputFrame();
-    void notifyObservers() const ;
+    void notifyObservers();
 
     template <typename Span>
     static std::vector<Span> makeAccessor(std::vector<std::vector<double>>& src){

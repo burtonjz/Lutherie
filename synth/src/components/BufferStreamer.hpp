@@ -18,7 +18,7 @@
 #ifndef BUFFER_STREAMER_HPP_
 #define BUFFER_STREAMER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/BufferObserver.hpp"
 #include "interfaces/ComponentInfo.hpp"
@@ -27,7 +27,7 @@
 #include "interfaces/ParameterObserver.hpp"
 
 class BufferStreamer : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public BufferObserver,
     public AudioProcessor,

@@ -32,8 +32,8 @@ public:
     size_t frames() const { return frames_; }
     double sampleRate() const { return sampleRate_; }
 
-    BufferRead  input(size_t i) const  { return inputs_[i]; }   // never empty: silence if unconnected
-    BufferWrite output(size_t i) const { return outputs_[i]; }  // fixed size, can't resize
+    BufferRead  input(size_t i){ return inputs_[i]; }   // never empty: silence if unconnected
+    BufferWrite output(size_t i){ return outputs_[i]; }  // fixed size, can't resize
 
 private:
     friend class AudioIO ;
@@ -63,6 +63,8 @@ public:
     virtual ~AudioProcessor() = default ;
 
     double currentSample(size_t channel = 0) const ;
+
+    AudioAccessor& accessor();
     
 private:
     friend class AudioIO ;

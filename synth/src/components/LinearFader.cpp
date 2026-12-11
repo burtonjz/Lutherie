@@ -23,7 +23,7 @@
 #include "midi/MidiNote.hpp"
 
 LinearFader::LinearFader(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::LinearFader),
     ModulationSource(
         ModulatorRange::UNIPOLAR, {
@@ -86,7 +86,7 @@ double LinearFader::modulate(double, ModulationData* mData) const {
 
 double LinearFader::handleAttack(float startLevel, float time) const {
     float attack = attack_.modulatedValue();
-    if ( time <= attack ) {
+    if ( time <= attack ){
         return startLevel + (1.0f - startLevel) * (time / attack) ;
     } 
 

@@ -18,7 +18,7 @@
 #ifndef __MODULATOR_ADSR_ENVELOPE_HPP_
 #define __MODULATOR_ADSR_ENVELOPE_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiProcessor.hpp"
 #include "interfaces/ModulationSource.hpp"
@@ -27,7 +27,7 @@
 
 
 class ADSREnvelope : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public ModulationSource,
     public MidiProcessor 

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 Jared Burton
+ * Copyright (C) 2026 Jared Burton
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -16,34 +16,33 @@
  */
 
 #include "core/Node.hpp"
-
-
+#include "capabilities/Capability.hpp"
 
 Node::Node(int id, NodeType typ):
-    id_(id),
-    type_(typ)
+    ctx_({.type = typ, .id = id})
 {}
 
-int Node::id() const {
-    return id_ ;
+NodeType Node::nodeType() const { 
+    return ctx_.type ; 
 }
 
-NodeType Node::type() const {
-    return type_ ;
+int Node::nodeId() const { 
+    return ctx_.id ; 
 }
 
-NodeContext Node::nodeContext() const {
-    return {
-        .type = type_,
-        .id = id_ 
-    };
+const NodeContext& Node::nodeContext() const { 
+    return ctx_ ; 
+}
+
+ParameterAccessor Node::createParameterAccessor() const {
+    return ParameterAccessor();
 }
 
 Capability::Flags Node::capabilities() const {
     return flags_ ;
 }
 
-Capability* Node::capability(Capability::Flags flag) const {
+Capability* Node::capability(Capability::Flags flag){
     assert(Capability::isSingleFlag(flag));
     return capabilities_[Capability::index(flag)].get();
 }

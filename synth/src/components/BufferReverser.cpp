@@ -22,7 +22,7 @@
 #include "types/NodeType.hpp"
 
 BufferReverser::BufferReverser(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::BufferReverser),
     BufferProcessor()
 {

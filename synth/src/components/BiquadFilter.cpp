@@ -10,7 +10,7 @@
 #include <cmath>
 
 BiquadFilter::BiquadFilter(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::BiquadFilter),
     AudioProcessor(),
     ModulationSource(ModulatorRange::UNKNOWN, {}),

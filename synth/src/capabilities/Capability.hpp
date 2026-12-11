@@ -18,11 +18,11 @@
 #ifndef CAPABILITY_HPP_
 #define CAPABILITY_HPP_
 
+#include "contexts/NodeContext.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
-#include <stdexcept>
 
 #define CAPABILITY_LIST(X) \
     X(Parameters, 0) \
@@ -33,7 +33,13 @@
     X(AudioProbe, 5) \
     X(File,       6)
 
+// forward declarations
+class Node ;
+
 class Capability {
+private:
+    Node* parent_ = nullptr ;
+
 public:
     enum Flags : uint32_t {
         None = 0,
@@ -48,7 +54,8 @@ public:
         #undef X
         ;
         
-    Capability() = default ;
+    Capability(Node& parent);
+        
     Capability(const Capability&) = delete ;
     Capability& operator=(const Capability&) = delete ;
     
@@ -69,10 +76,23 @@ public:
         }  
     }
 
-    static constexpr bool isSingleFlag(Flags flag) {
+    static constexpr bool isSingleFlag(Flags flag){
         auto value = static_cast<uint32_t>(flag);
         return value != 0 && (value & (value - 1)) == 0;
     }
+
+    template <typename F>
+    static constexpr void forEach(Flags flags, F&& func) {
+        #define X(flag, idx) \
+            if ( (static_cast<uint32_t>(flags) & (1u << idx) ) != 0){ \
+                if ( !func(Capability::flag, idx) ) return ; \
+            }
+        CAPABILITY_LIST(X)
+        #undef X
+    }
+
+    Node* parent();
+    const NodeContext& parentContext() const ;
 };
 
 constexpr Capability::Flags operator|(Capability::Flags a, Capability::Flags b){
@@ -95,7 +115,7 @@ constexpr bool hasCap(Capability::Flags flags, Capability::Flags cap){
     return (flags & cap) != Capability::None ;
 }
 
-constexpr Capability::Flags& operator&=(Capability::Flags& a, Capability::Flags b) {
+constexpr Capability::Flags& operator&=(Capability::Flags& a, Capability::Flags b){
     return a = a & b ;
 }
 

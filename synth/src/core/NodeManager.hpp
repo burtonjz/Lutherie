@@ -19,19 +19,32 @@
 #define NODE_MANAGER_HPP_
 
 #include "core/Node.hpp"
-#include "components/Components.hpp"
 #include "capabilities/Capability.hpp"
+#include "contexts/NodeContext.hpp"
+#include "interfaces/DeviceObserver.hpp"
 #include "types/NodeType.hpp"
 #include "types/ComponentType.hpp"
+#include <unordered_map>
 
 using json = nlohmann::json ;
 
-class NodeManager {
+// forward declarations
+class DeviceNode ;
+class ComponentNode ;
+class NodeObserver ;
+
+class NodeManager: DeviceObserver {
 private:
     int nextID_ = 0 ;
     
-    std::unordered_map<int, std::unique_ptr<Node>> components_ ;
+    std::unordered_map<int, std::unique_ptr<ComponentNode>> components_ ;
+    std::unordered_map<int, DeviceNode*> devices_ ;
 
+    // cache some interfaces/capabilities for hot path
+    std::unordered_map<NodeContext, Parameters*> parameters_ ;
+    std::unordered_map<NodeContext, MidiIO*> midi_ ;
+
+    std::vector<NodeObserver*> observers_ ;
     NodeManager();
 
 public:
@@ -42,37 +55,58 @@ public:
     NodeManager(NodeManager&&) = delete ;
     NodeManager& operator=(NodeManager&&) = delete ;
 
-    template<ComponentType T>
-    int createComponent(){
-        int id = nextID_++ ;
-        components_.emplace(id, std::make_unique<ComponentType_t<T>>(id));
-        return id ;
+    void registerObserver(NodeObserver* obs);
+    void unregisterObserver(NodeObserver* obs);
+
+    void onDeviceActivated(DeviceNode* dev) override ;
+    void onDeviceDeactivated(DeviceNode* dev) override ;
+
+    int createComponent(ComponentType typ);
+    
+    void removeComponent(int id);
+
+    Node* node(NodeContext ctx);
+    ComponentNode* component(int id);
+    DeviceNode* device(int id);
+
+    Capability* asCapability(NodeContext ctx, Capability::Flags flag);
+
+    // retrieve first type match. Prioritizes node, then capability
+    template<typename T>
+    T* asType(NodeContext ctx){
+        Node* n = node(ctx);
+        if ( !n ) return nullptr ;
+
+        return n->asType<T>();
     }
 
-    void remove(int id);
-    void reset();
-
-    Node* node(int id) const ;
-
-    // for retrieving a particular interface
+    // receive all matches to type
     template<typename T>
-    T* asType(int id) const {
-        Node* n = node(id);
-        return dynamic_cast<T*>(n);
+    std::vector<T*> asTypes(NodeContext ctx){
+        Node* n = node(ctx);
+        if ( !n ) return {} ;
+
+        return n->asTypes<T>();
     }
     
-    Capability* asCapability(int id, Capability::Flags flag) const ;
-
     template<Capability::Flags flags>
-    CapabilityTraits<flags>::Type* asCapability(int id) const {
-        Capability* c = asCapability(id, flags);
+    CapabilityTraits<flags>::Type* asCapability(NodeContext ctx){
+        Capability* c = asCapability(ctx, flags);
         return dynamic_cast<CapabilityTraits<flags>::Type*>(c);
     }
 
-    // saving / loading
-    json serializeNode(int id) const ;
-    json serialize() const ;
-    
+    void reset();
+
+    // Capability Management //
+
+    void modulateParameters();
+    void flushMidiQueues();
+
+private:
+    void cacheNodePointers(Node* n);
+
+    void notifyNodeAdded(Node* n);
+    void notifyNodeRemoved(Node* n);
 };
 
 #endif // NODE_MANAGER_HPP_

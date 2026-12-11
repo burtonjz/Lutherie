@@ -25,7 +25,7 @@
 #include "config/Config.hpp"
 
 StreamRecorder::StreamRecorder(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::StreamRecorder),
     AudioAnalyzer(
         Config::get<unsigned int>("analysis.stream_recorder.capture_size").value(),
@@ -40,7 +40,7 @@ StreamRecorder::StreamRecorder(int id):
     size_t inputs = 1 ;
     size_t bufSize = Config::get<int>("analysis.ring_buffer_size").value_or(480000);
     addCapability<Capability::AudioProbe>(
-        nodeContext(), *this, 
+        *this, 
         *StreamingApiHandler::instance(),
         inputs, bufSize
     );

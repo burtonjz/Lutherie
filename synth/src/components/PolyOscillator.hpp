@@ -18,7 +18,7 @@
 #ifndef __MODULE_POLYOSCILLATOR_HPP_
 #define __MODULE_POLYOSCILLATOR_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "dsp/WavetableOscillator.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/MidiObserver.hpp"
@@ -30,7 +30,7 @@
 #include "params/SlotBank.hpp"
 
 class PolyOscillator : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public MidiObserver,
     public AudioProcessor,

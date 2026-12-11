@@ -18,11 +18,24 @@
 #ifndef NODE_CONTEXT_HPP_
 #define NODE_CONTEXT_HPP_
 
+#include "hashing/HashCombine.hpp"
 #include "types/NodeType.hpp"
 
 struct NodeContext {
     NodeType type ;
     int id ;
 };
+
+namespace std {
+    template<>
+    struct hash<NodeContext>{
+        size_t operator()(const NodeContext& ctx) const noexcept {
+            size_t seed = 0 ;
+            shared::hashCombine(seed, std::hash<uint8_t>{}(ctx.type.to_uint8()));
+            shared::hashCombine(seed, std::hash<int>{}(ctx.id));
+            return seed ;
+        }
+    };
+}
 
 #endif // NODE_CONTEXT_HPP_

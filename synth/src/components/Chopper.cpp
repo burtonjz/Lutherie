@@ -22,7 +22,7 @@
 #include "types/ComponentType.hpp"
 
 Chopper::Chopper(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Chopper),
     BufferProcessor(),
     ParameterObserver(),

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 Jared Burton
+ * Copyright (C) 2026 Jared Burton
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -14,26 +14,23 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 #ifndef NODE_HPP_
 #define NODE_HPP_
 
 #include "capabilities/Capability.hpp"
-#include "contexts/NodeContext.hpp"
-#include "types/NodeType.hpp"
-#include "types/ParameterType.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-
-#include <nlohmann/json.hpp>
-
-using json = nlohmann::json ;
+#include "types/NodeType.hpp"
+#include "contexts/NodeContext.hpp"
 
 class Node {
 private:
-    int id_ ;
-    NodeType type_ ; 
+    NodeContext ctx_ ;
     Capability::Flags flags_ ;
-    std::array<std::unique_ptr<Capability>, static_cast<size_t>(Capability::Count)> capabilities_ ;
+    std::array<
+        std::unique_ptr<Capability>, 
+        static_cast<size_t
+    >(Capability::Count)> capabilities_ ;
 
 public:
     Node(int id, NodeType typ);
@@ -44,12 +41,12 @@ public:
     Node(Node&&) = delete ;
     Node& operator=(Node&&) = delete ;
 
-    int id() const ;
-    NodeType type() const ;
-    NodeContext nodeContext() const ;
-    Capability::Flags capabilities() const ;
+    NodeType nodeType() const ;
+    int nodeId() const ;
+    const NodeContext& nodeContext() const ;
 
-    Capability* capability(Capability::Flags flag) const ;
+    Capability::Flags capabilities() const ;
+    Capability* capability(Capability::Flags flag);
     
     template<Capability::Flags Flag> 
     auto* capability(){
@@ -67,18 +64,55 @@ public:
         assert(!capabilities_[idx]);
         
         using T = typename CapabilityTraits<Flag>::Type ;
-        auto capability = std::make_unique<T>(std::forward<Args>(args)...);
+        auto capability = std::make_unique<T>(*this, std::forward<Args>(args)...);
         T& result = *capability ;
         capabilities_[idx] = std::move(capability);
         flags_ |= Flag ;
         return result ;
     }
 
+    template<typename F>
+    void forEachCapability(F&& func){
+        Capability::forEach(capabilities(), [&](auto flag){
+            auto* c = capability(flag);
+            return !c || func(*c);
+        });
+    }
+
+    template<typename T>
+    T* asType(){
+        if ( auto* result = dynamic_cast<T*>(this) ) return result ;
+        
+        T* result = nullptr ;
+        forEachCapability([&](Capability& c){
+            result = dynamic_cast<T*>(&c);
+            return result == nullptr ;
+        });
+
+        return result ;
+    }
+
+    template<typename T>
+    std::vector<T*> asTypes(){
+        std::vector<T*> results ;
+
+        if ( auto* ptr = dynamic_cast<T*>(this) ) results.push_back(ptr);
+        
+        forEachCapability([&](Capability& c){
+            T* ptr = dynamic_cast<T*>(&c);
+            if ( ptr ) results.push_back(ptr);
+            return true ;
+        });
+
+        return std::move(results);
+    }
+
+    // notification from capabilities
+    virtual void onAudioIOProcessFrame(){};
+
 protected:
     // for updating/viewing template parameters
-    ParameterAccessor createParameterAccessor() const {
-        return ParameterAccessor();
-    }
+    ParameterAccessor createParameterAccessor() const ;
 
     template<ParameterType::Value typ>
     SlotAccessor<typ> createSlotAccessor(){
@@ -89,7 +123,6 @@ protected:
     std::array<SlotAccessor<typ>, size> createSlotArray(){
         return {};
     }
-
 };
 
 #endif // NODE_HPP_

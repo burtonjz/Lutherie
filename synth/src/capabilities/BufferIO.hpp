@@ -18,20 +18,40 @@
 #ifndef BUFFER_IO_HPP_
 #define BUFFER_IO_HPP_
 
-#include <sndfile.h>
-#include <spdlog/spdlog.h>
-#include <vector>
-
-#include "contexts/AudioContext.hpp"
 #include "capabilities/Capability.hpp"
+#include "capabilities/IO.hpp"
 #include "interfaces/BufferProcessor.hpp"
-#include "interfaces/BufferObserver.hpp"
-#include "interfaces/BufferRW.hpp"
+#include "routing/ConnectionHandlerImpl.hpp"
+#include "routing/ConnectionTraits.hpp"
 #include "status/FileStatus.hpp"
-#include "routing/BufferConnection.hpp"
+#include <sndfile.h>
+
+// forward declarations
+class BufferIO ; 
+class BufferObserver ;
+
+template <> struct ConnectionTraits<BufferIO> {
+    static constexpr bool inputEdge = true ; 
+    static constexpr bool outputEdge = true ; 
+    static constexpr bool observer = true ; 
+    static constexpr bool modulation = false ; 
+
+    using TObserver = BufferObserver ;
+
+    static constexpr std::array supportedTypes {
+        ConnectionType::Buffer
+    };
+
+    static constexpr std::array supportedSockets {
+        SocketType::BufferInbound,
+        SocketType::BufferOutbound
+    };
+};
 
 class BufferIO : 
-    public Capability
+    public Capability,
+    public IO,
+    public ConnectionHandlerImpl<BufferIO>
 {
 private:
     enum class Event { Connected, Disconnected, Updated};
@@ -39,42 +59,22 @@ private:
     BufferProcessor& processor_ ;
     std::vector<std::vector<BufferObserver*>> observers_ ;
 
-    size_t numInputs_ ;
-    size_t numOutputs_ ;
-
     std::vector<std::vector<double>> outputs_ ;
     std::vector<BufferStatus> status_ ;
 
     std::vector<std::vector<BufferRead>> inputViews_ ;
     std::vector<BufferRead>              outputViews_ ;
 
-    // cache connections in class for edge walking
-    std::vector<BufferConnectionSet> inputEdges_ ;
-    std::vector<BufferConnectionSet> outputEdges_ ;
-
     double sampleRate_ ;
-
 
 public:
     // constructor for standard object. processor as reference to force valid
-    BufferIO(BufferProcessor& processor, size_t inputs, size_t outputs);
+    BufferIO(Node& parent, BufferProcessor& processor, size_t inputs, size_t outputs);
 
     void prepare(AudioContext audio);
 
     BufferIO(const BufferIO&) = delete ;
     BufferIO& operator=(const BufferIO&) = delete ;
-
-    void addInputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
-    void removeInputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
-
-    void addOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
-    void removeOutputEdge(BufferIO* edge, size_t edgeChannel, size_t toChannel);
-
-    void addObserver(BufferObserver* obs, size_t ch);
-    void removeObserver(BufferObserver* obs, size_t ch);
-
-    size_t numInputs() const ;
-    size_t numOutputs() const ;
 
     FileStatus exportBuffer(std::string savePath);
 

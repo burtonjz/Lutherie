@@ -18,14 +18,14 @@
 #ifndef CHOPPER_HPP_
 #define CHOPPER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterObserver.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 
 class Chopper : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public BufferProcessor,
     public ParameterObserver

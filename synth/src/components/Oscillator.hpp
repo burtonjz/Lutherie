@@ -18,7 +18,7 @@
 #ifndef __MODULE_OSCILLATOR_HPP_
 #define __MODULE_OSCILLATOR_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "dsp/WavetableOscillator.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
@@ -26,7 +26,7 @@
 #include "interfaces/ParameterAccessor.hpp"
 
 class Oscillator : 
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public AudioProcessor,
     public ModulationSource

@@ -18,7 +18,7 @@
 #ifndef GAIN_COMPONENT_HPP_
 #define GAIN_COMPONENT_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
@@ -29,7 +29,7 @@
 using json = nlohmann::json ;
 
 class Multiply : 
-    public Node, 
+    public ComponentNode, 
     public ComponentInfo ,
     public AudioProcessor 
 {

@@ -22,7 +22,7 @@
 #include "interfaces/ParameterAccessor.hpp"
 
 BufferStreamer::BufferStreamer(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::BufferStreamer),
     BufferObserver(),
     AudioProcessor(),

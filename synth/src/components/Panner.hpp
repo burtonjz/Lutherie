@@ -18,14 +18,14 @@
 #ifndef PANNER_HPP_
 #define PANNER_HPP_
 
-#include "core/Node.hpp"
+#include "core/ComponentNode.hpp"
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 #include "types/ParameterType.hpp"
 
 class Panner :
-    public Node,
+    public ComponentNode,
     public ComponentInfo,
     public AudioProcessor
 {

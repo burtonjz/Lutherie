@@ -26,7 +26,8 @@ private:
     const ModulationSource& source_ ;
 
 public:
-    explicit Modulator(const ModulationSource& source):
+    explicit Modulator(Node& parent, const ModulationSource& source):
+        Capability(parent),
         source_(source)
     {}
 

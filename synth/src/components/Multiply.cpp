@@ -23,7 +23,7 @@
 #include "types/ComponentType.hpp"
 
 Multiply::Multiply(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Multiply),
     AudioProcessor(),
     scalar_(createSlotAccessor<ParameterType::SCALAR>())

@@ -20,7 +20,7 @@
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 
 Panner::Panner(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Panner),
     AudioProcessor(),
     pan_(createSlotAccessor<ParameterType::PAN>())

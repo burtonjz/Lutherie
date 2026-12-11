@@ -24,7 +24,7 @@
 #include "types/ParameterConfig.hpp"
 
 Delay::Delay(int id):
-    Node(id, NodeType::COMPONENT),
+    ComponentNode(id),
     ComponentInfo(ComponentType::Delay),
     AudioProcessor(),
     buffer_(0),
