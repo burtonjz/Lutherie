@@ -18,11 +18,14 @@
 #ifndef CONNECTION_OBSERVER_HPP_
 #define CONNECTION_OBSERVER_HPP_
 
+#include "observe/Observer.hpp"
+#include "observe/ObserverHandler.hpp"
+#include "requests/ConnectionRequest.hpp"
+
 // forward declarations
 class Node ;
-class ConnectionRequest ;
 
-class ConnectionObserver {
+class ConnectionObserver : public Observer {
 public:
     virtual ~ConnectionObserver() = default ;
 
@@ -37,6 +40,36 @@ public:
         Node* ib, 
         const ConnectionRequest& req
     ) = 0 ;
+
+};
+
+class ConnectionObserverHandler : 
+    public ObserverHandlerImpl<ConnectionObserver>
+{
+public:
+    virtual ~ConnectionObserverHandler() = default ;
+
+    void notifyConnectionAdded(
+        Node* ob,
+        Node* ib,
+        const ConnectionRequest& req
+    ){
+        notify(
+            &ConnectionObserver::onConnectionAdded,
+            ob, ib, req
+        );
+    }
+
+    void notifyConnectionRemoved(
+        Node* ob,
+        Node* ib,
+        const ConnectionRequest& req
+    ){
+        notify(
+            &ConnectionObserver::onConnectionRemoved,
+            ob, ib, req
+        );
+    }
 };
 
 #endif // CONNECTION_OBSERVER_HPP_

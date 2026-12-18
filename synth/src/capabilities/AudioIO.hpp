@@ -22,7 +22,7 @@
 #include "capabilities/IO.hpp"
 #include "contexts/AudioContext.hpp"
 #include "interfaces/AudioProcessor.hpp"
-#include "interfaces/AudioObserver.hpp"
+#include "observe/AudioObserver.hpp"
 #include "interfaces/BufferRW.hpp"
 #include "routing/ConnectionHandler.hpp"
 #include "routing/ConnectionHandlerImpl.hpp"

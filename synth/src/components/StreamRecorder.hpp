@@ -22,7 +22,7 @@
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
 #include "interfaces/BufferProcessor.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 
 class StreamRecorder : 

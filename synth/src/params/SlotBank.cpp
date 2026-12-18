@@ -18,7 +18,7 @@
 #include "params/SlotBank.hpp"
 #include "interfaces/SlotManager.hpp"
 #include "params/ParameterSlot.hpp"
-#include "interfaces/SlotBankObserver.hpp"
+#include "observe/SlotBankObserver.hpp"
 #include "params/SlotBankConfig.hpp"
 
 #include <spdlog/spdlog.h>

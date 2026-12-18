@@ -15,16 +15,12 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef DEVICE_OBSERVER_HPP_
-#define DEVICE_OBSERVER_HPP_
+#ifndef OBSERVER_HPP_
+#define OBSERVER_HPP_
 
-// forward declarations
-class DeviceNode ;
-
-class DeviceObserver {
+class Observer {
 public:
-    virtual void onDeviceActivated(DeviceNode*){};
-    virtual void onDeviceDeactivated(DeviceNode*){};
+    virtual ~Observer() = default ;
 };
 
-#endif // DEVICE_OBSERVER_HPP_
+#endif // OBSERVER_HPP_

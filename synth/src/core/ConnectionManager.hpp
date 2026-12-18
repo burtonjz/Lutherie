@@ -19,7 +19,7 @@
 #define CONNECTION_MANAGER_HPP_
 
 #include "contexts/NodeContext.hpp"
-#include "interfaces/NodeObserver.hpp"
+#include "observe/NodeObserver.hpp"
 #include "requests/ConnectionRequest.hpp"
 #include "status/ConnectionStatus.hpp"
 #include "types/ConnectionEndpoint.hpp"
@@ -66,6 +66,12 @@ private:
         const ConnectionEndpoint& epOther,
         const ConnectionRequest& req
     );
+
+    void notifyObservers(
+        Node& ob,
+        Node& ib,
+        const ConnectionRequest& req
+    ) const ;
 };
 
 #endif // CONNECTION_MANAGER_HPP_

@@ -97,8 +97,8 @@ public:
     uint32_t inboundChannels() const ;
     uint32_t outboundChannels() const ;
 
-    size_t bufferSize() const ;
-    size_t sampleRate() const ;
+    uint32_t bufferSize() const ;
+    uint32_t sampleRate() const ;
     bool isGlobalSampleRate() const ;
 
     std::vector<double>& outboundScratch(size_t channel);
@@ -110,7 +110,7 @@ public:
     bool running() const ;
 
     // AudioProcessor
-    // this is a no-op. Inputs are handled by processBlock. Outputs go straight into callback buffer
+    // this is a no-op. Inputs are handled by flushOutputBlock. Outputs go straight into callback buffer
     void processFrame(const AudioAccessor& accessor, size_t frame) noexcept ;
     
 private:
@@ -118,7 +118,7 @@ private:
     LockFreeRingBuffer<double>& inboundBuffer(size_t channel);
     LockFreeRingBuffer<double>& outboundBuffer(size_t channel);
 
-    void processBlock(size_t frames);
+    void flushOutputBlock(size_t frames);
 
     bool initResample();
     

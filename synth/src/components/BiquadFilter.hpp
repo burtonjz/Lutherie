@@ -21,7 +21,7 @@
 #include "interfaces/AudioProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 #include "interfaces/ModulationSource.hpp"
 #include "types/ParameterType.hpp"
 

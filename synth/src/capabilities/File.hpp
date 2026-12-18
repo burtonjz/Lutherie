@@ -18,7 +18,7 @@
  #ifndef FILE_HPP_
  #define FILE_HPP_
 
-#include "interfaces/FileObserver.hpp"
+#include "observe/FileObserver.hpp"
 #include "capabilities/Capability.hpp"
 
 #include <filesystem>

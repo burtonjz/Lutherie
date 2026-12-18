@@ -19,16 +19,19 @@
 #define AUDIO_ENGINE_HPP_
 
 #include "core/AudioDevice.hpp"
-#include "interfaces/ConnectionObserver.hpp"
-#include "interfaces/DeviceObserver.hpp"
-#include "signal/SignalChain.hpp"
+#include "observe/ConnectionObserver.hpp"
+#include "observe/DeviceObserver.hpp"
+#include "observe/SignalFlowObserver.hpp"
+#include "routing/SignalChain.hpp"
+
 #include <cstdint>
 #include <rtaudio/RtAudio.h>
 
-// forward declarations
-class DeviceObserver ;
-
-class AudioEngine : public ConnectionObserver {
+class AudioEngine : 
+    public ConnectionObserver,
+    public DeviceObserverHandler,
+    public SignalFlowObserverHandler
+{
 private:
     SignalChain chain_ ;
 
@@ -37,7 +40,6 @@ private:
     std::vector<AudioDevice*> inputs_ ;
 
     std::unordered_map<uint32_t, RtAudio::DeviceInfo> available_ ;
-    std::vector<DeviceObserver*> observers_ ;
 
     bool initialized_ = false ;
     bool running_ = false ;
@@ -93,9 +95,10 @@ public:
         void* userData
     );
 
-    // Connection Handling
+    // Connection Observer
+    void onConnectionAdded(Node* ob, Node* ib, const ConnectionRequest& req) override ;
+    void onConnectionRemoved(Node* ob, Node* ib, const ConnectionRequest& req) override ;
 
-    
 private:
     bool prepare();
 
@@ -104,17 +107,14 @@ private:
         size_t frames,
         int sampleRate,
         size_t outputChannels
-    );
+    ) noexcept ;
+
+    void prepareSourceDevices(size_t frames) noexcept ;
+    void processSignalChain(double* output, size_t frames) noexcept ;
     void startup(AudioDevice* dev);
     void cleanup(AudioDevice* dev);
 
     AudioDevice::Mode fromInfo(const RtAudio::DeviceInfo& info) const ;
-
-    bool registerSink(AudioIO* outbound, size_t outboundIdx, const ConnectionEndpoint& device);
-    bool unregisterSink(AudioIO* outbound, size_t outboundIdx, const ConnectionEndpoint& device);
-
-    bool registerSource(AudioIO* inbound, size_t inboundIdx, const ConnectionEndpoint& device);
-    bool unregisterSource(AudioIO* inbound, size_t inboundIdx, const ConnectionEndpoint& device);
 };
 
 

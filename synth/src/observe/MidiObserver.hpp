@@ -18,7 +18,7 @@
 #ifndef MIDI_OBSERVER_HPP_
 #define MIDI_OBSERVER_HPP_
 
-#include "interfaces/IOObserver.hpp"
+#include "observe/IOObserver.hpp"
 #include "midi/MidiNote.hpp"
 #include <cstddef>
 

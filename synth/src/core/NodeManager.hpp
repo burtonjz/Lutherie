@@ -18,11 +18,12 @@
 #ifndef NODE_MANAGER_HPP_
 #define NODE_MANAGER_HPP_
 
+#include "observe/DeviceObserver.hpp"
+#include "observe/SignalFlowObserver.hpp"
+
 #include "core/Node.hpp"
 #include "capabilities/Capability.hpp"
 #include "contexts/NodeContext.hpp"
-#include "interfaces/DeviceObserver.hpp"
-#include "types/NodeType.hpp"
 #include "types/ComponentType.hpp"
 #include <unordered_map>
 
@@ -33,7 +34,10 @@ class DeviceNode ;
 class ComponentNode ;
 class NodeObserver ;
 
-class NodeManager: DeviceObserver {
+class NodeManager : 
+    public DeviceObserver,
+    public SignalFlowObserver
+{
 private:
     int nextID_ = 0 ;
     
@@ -97,10 +101,8 @@ public:
 
     void reset();
 
-    // Capability Management //
-
-    void modulateParameters();
-    void flushMidiQueues();
+    // Capability Management (not owned by other engines)
+    void onFrameStart() override ; // modulate parameters
 
 private:
     void cacheNodePointers(Node* n);

@@ -20,11 +20,11 @@
 
 #include "core/ComponentNode.hpp"
 #include "interfaces/AudioProcessor.hpp"
-#include "interfaces/BufferObserver.hpp"
+#include "observe/BufferObserver.hpp"
 #include "interfaces/ComponentInfo.hpp"
-#include "interfaces/MidiObserver.hpp"
+#include "observe/MidiObserver.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 
 class BufferStreamer : 
     public ComponentNode,

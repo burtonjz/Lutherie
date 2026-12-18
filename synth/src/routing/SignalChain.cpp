@@ -15,81 +15,96 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "signal/SignalChain.hpp"
+#include "routing/SignalChain.hpp"
 #include "capabilities/AudioIO.hpp"
-#include "types/ConnectionEndpoint.hpp"
-#include <stdexcept>
+#include "core/AudioDevice.hpp"
+
+#include <spdlog/spdlog.h>
 
 SignalChain::SignalChain():
     sinks_()
 {}
 
-std::span<AudioIO* const> SignalChain::signalChain() const {
+std::span<AudioIO* const> SignalChain::signalChain() const noexcept {
     return topologicalOrder_ ;
 }
 
-const AudioConnectionSet& SignalChain::sinks(const ConnectionEndpoint& device) const {
-    if ( !sinks_.contains(device) ){
-        auto msg = fmt::format("device endpoint '{}' is not registered in signal chain.", device.toString());
-        SPDLOG_ERROR(msg);
-        throw std::runtime_error(msg);
-    }
-    return sinks_.at(device);
+const ConnectionSet<AudioIO>* SignalChain::sinks(const Connection<AudioDevice>& dev) const noexcept {
+    auto it = sinks_.find(dev);
+    return it != sinks_.end() ? &it->second : nullptr ;
 }
 
-bool SignalChain::addSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device){
-    if ( !io ){
+bool SignalChain::addSink(Connection<AudioIO> io, Connection<AudioDevice> dev){
+    if ( !io.io ){
         SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > io->numOutputs() ){
+    if ( io.channel > io.io->numOutputs() ){
         SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
     
-    sinks_[device].insert({io, channel});
+    sinks_[std::move(dev)].insert(std::move(io));
     return true ;
 }
 
-bool SignalChain::removeSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device){
-    if ( !io ){
+bool SignalChain::removeSink(Connection<AudioIO> io, Connection<AudioDevice> dev){
+    if ( !io.io ){
         SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > io->numOutputs() ){
+    if ( io.channel > io.io->numOutputs() ){
         SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
 
-    sinks_[device].erase({io, channel});
+    sinks_[std::move(dev)].erase(std::move(io));
     return true ;
 }
 
-bool SignalChain::addPseudoSink(AudioIO* io, size_t channel){
-    if ( !io ){
+bool SignalChain::addPseudoSink(Connection<AudioIO> io){
+    if ( !io.io ){
         SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > io->numOutputs() ){
+    if ( io.channel > io.io->numOutputs() ){
         SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
 
-    pseudoSinks_.insert({io, channel});
+    pseudoSinks_.insert(std::move(io));
     return true ;
 }
 
-bool SignalChain::removePseudoSink(AudioIO* io, size_t channel){
-    if ( !io ){
+bool SignalChain::removePseudoSink(Connection<AudioIO> io){
+    if ( !io.io ){
         SPDLOG_WARN("Ignoring nullptr io.");
         return false ;
     }
-    if ( channel > io->numOutputs() ){
+    if ( io.channel > io.io->numOutputs() ){
         SPDLOG_ERROR("channel out of bounds for io.");
         return false ;
     }
 
-    pseudoSinks_.erase({io, channel});
+    pseudoSinks_.erase(std::move(io));
+    return true ;
+}
+
+bool SignalChain::setDependency(AudioIO* src, AudioIO* dest){
+    if ( !src || !dest ){
+        SPDLOG_WARN("ignoring nullptr io, will not set dependency");
+        return false ;
+    }
+    dependencies_[dest].insert(src);
+    return true ;
+}
+
+bool SignalChain::removeDependency(AudioIO* src, AudioIO* dest){
+    if ( !src || !dest ){
+        SPDLOG_WARN("ignoring nullptr io, will not set dependency");
+        return false ;
+    }
+    dependencies_[dest].erase(src);
     return true ;
 }
 
@@ -98,14 +113,14 @@ void SignalChain::calculateTopologicalOrder(){
     topologicalOrder_.clear();
     
     // global post-order depth-first search
-    for ( const auto& [channel, connections]: sinks_ ){
-        for ( const auto conn : connections ){
-            topologicalSort(conn.audio, visited_, topologicalOrder_);
+    for ( const auto& [_, edges]: sinks_ ){
+        for ( const auto& edge : edges ){
+            topologicalSort(edge.io, visited_, topologicalOrder_);
         }
     }
 
     for ( const auto& conn: pseudoSinks_ ){
-        topologicalSort(conn.audio, visited_, topologicalOrder_);
+        topologicalSort(conn.io, visited_, topologicalOrder_);
     }
 
     std::string debug = "Current Topological Order: " ;
@@ -122,24 +137,24 @@ void SignalChain::reset(){
 }
 
 void SignalChain::topologicalSort(
-    AudioIO* module, 
+    AudioIO* io, 
     std::unordered_set<AudioIO*>& visited,
     std::vector<AudioIO*>& result    
 ){
-    if ( visited.count(module) ) return ;
-    visited.insert(module);
+    if ( visited.count(io) ) return ;
+    visited.insert(io);
 
     // Process stateful modulators in signal chain (e.g., Oscillator)
-    for ( AudioIO* m : module->getModulationInputs() ){
-        topologicalSort(m, visited, result);
+    for ( AudioIO* dep : dependencies_[io] ){
+        topologicalSort(dep, visited, result);
     }
 
     // Now process normal signal chain
-    for ( size_t i = 0; i < module->numInputs(); ++i ){
-        for ( const auto& conn : module->getInputs(i)){
-            topologicalSort(conn.io, visited, result);
-        }
+    for ( size_t ch = 0; ch < io->numInputs(); ++ch ){
+        io->forEachInputEdge(ch, [&](auto& edge){
+            topologicalSort(edge.io, visited, result);
+        });
     }
     
-    result.push_back(module); // post-order traversal (only insert once all inputs are  visited)
+    result.push_back(io); // post-order traversal (only insert once all inputs are visited)
 }

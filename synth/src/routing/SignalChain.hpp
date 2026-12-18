@@ -18,12 +18,11 @@
 #ifndef __SIGNAL_CHAIN_HPP_
 #define __SIGNAL_CHAIN_HPP_
 
-#include "routing/AudioConnection.hpp"
-#include "types/ConnectionEndpoint.hpp"
+#include "routing/ConnectionSet.hpp"
 
 #include <unordered_set>
 #include <vector>
-#include <spdlog/spdlog.h>
+#include <span>
 
 // forward declarations
 class AudioDevice ;
@@ -31,9 +30,10 @@ class AudioIO ;
 
 class SignalChain {
 private:
-    std::unordered_map<ConnectionEndpoint, AudioConnectionSet> sinks_ ; 
-    AudioConnectionSet pseudoSinks_ ;  // topographical endpoints not connected to device (e.g., analysis, audio->buffer)) 
-    
+    std::unordered_map<Connection<AudioDevice>, ConnectionSet<AudioIO>> sinks_ ; 
+    ConnectionSet<AudioIO> pseudoSinks_ ;  
+    std::unordered_map<AudioIO*, std::unordered_set<AudioIO*>> dependencies_ ;
+
     std::vector<AudioIO*> topologicalOrder_ ;
     std::unordered_set<AudioIO*> visited_  ;
     std::unordered_set<AudioIO*> modulatorOnly_ ;
@@ -41,15 +41,30 @@ private:
 public:
     SignalChain();
 
-    std::span<AudioIO* const> signalChain() const ;
+    std::span<AudioIO* const> signalChain() const noexcept ;
 
-    const AudioConnectionSet& sinks(const ConnectionEndpoint& device) const ;
+    const ConnectionSet<AudioIO>* sinks(const Connection<AudioDevice>& conn) const noexcept ;
 
-    bool addSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device);
-    bool removeSink(AudioIO* io, size_t channel, const ConnectionEndpoint& device);
+    /*
+    sinks are audio capabilities that are connected to device endpoints 
+    */
+    bool addSink(Connection<AudioIO> io, Connection<AudioDevice> dev);
+    bool removeSink(Connection<AudioIO> io, Connection<AudioDevice> dev);
 
-    bool addPseudoSink(AudioIO* io, size_t channel);
-    bool removePseudoSink(AudioIO* io, size_t channel);
+    /*
+    pseudo-sinks are audio capabilities that connect to non-device endpoints that
+    end a signal flow (e.g., audio observers)
+    */
+    bool addPseudoSink(Connection<AudioIO> io);
+    bool removePseudoSink(Connection<AudioIO> io);
+
+    /*
+    dependencies are audio capabilities that need to enforce processing
+    order but are not connected. (e.g., src modulation -> dest parameters, where
+    src and dest both have audio capabilitiy)
+    */
+    bool setDependency(AudioIO* src, AudioIO* dest);
+    bool removeDependency(AudioIO* src, AudioIO* dest);
 
     void calculateTopologicalOrder();
     void reset();

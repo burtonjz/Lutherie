@@ -15,37 +15,36 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef BUFFER_OBSERVER_HPP_
-#define BUFFER_OBSERVER_HPP_
+#ifndef SLOT_BANK_OBSERVER_HPP_
+#define SLOT_BANK_OBSERVER_HPP_
 
-#include "interfaces/BufferRW.hpp"
-#include "interfaces/IOObserver.hpp"
-#include "routing/ConnectionSet.hpp"
+#include "observe/Observer.hpp"
+#include "observe/ObserverHandler.hpp"
+#include "params/SlotBankConfig.hpp"
 
 // forward declarations
-class BufferIO ;
+class SlotBank ;
 
-class BufferObserver : public IOObserver {
+class SlotBankObserver : public Observer {
 public:
-    // public event handles
-    virtual void onBufferConnected(){ onBufferUpdated(); }
-    virtual void onBufferDisconnected(){ onBufferUpdated(); }
-    virtual void onBufferUpdated(){}
-
-    virtual void onOutputChannelReady(){};
-    
-    virtual ~BufferObserver() = default ;
-
-protected:
-    BufferObserver();
-
-    size_t maxBufferSize() const ;
-    double aggregateBuffers(size_t position) const ;
-
-private:
-    friend BufferIO ;
-    ConnectionSet<BufferIO> buffers_ ;
-
+    virtual ~SlotBankObserver() = default ;
+    virtual void onSlotsChanged(const SlotBank&, SlotOp, SlotIndex) = 0 ;
 };
 
-#endif // BUFFER_OBSERVER_HPP_
+class SlotBankObserverHandler : 
+    public ObserverHandlerImpl<SlotBankObserver>
+{
+public:
+    virtual ~SlotBankObserverHandler() = default ;
+
+    void notifySlotsChanged(
+        const SlotBank& bank, SlotOp op, SlotIndex idx
+    ){
+        notify(
+            &SlotBankObserver::onSlotsChanged,
+            bank, op, idx
+        );
+    }
+};
+
+#endif // SLOT_BANK_OBSERVER_HPP_

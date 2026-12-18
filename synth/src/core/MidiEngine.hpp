@@ -18,7 +18,8 @@
 #ifndef MIDI_ENGINE_HPP_
 #define MIDI_ENGINE_HPP_
 
-#include "routing/MidiConnection.hpp"
+#include "observe/SignalFlowObserver.hpp"
+#include "routing/ConnectionSet.hpp"
 #include <cstdint>
 #include <rtmidi/RtMidi.h>
 #include <map>
@@ -26,7 +27,9 @@
 // forward declarations
 class MidiIO ;
 
-class MidiEngine {
+class MidiEngine :
+    public SignalFlowObserver
+{
 private:
     RtMidiIn midiIn_ ;
 
@@ -34,7 +37,9 @@ private:
     int selectedDevice_ = -1 ;
 
     std::vector<MidiIO*> capabilities_ ;
-    MidiConnectionSet sources_ ;
+    ConnectionSet<MidiIO> sources_ ;
+
+    AudioContext audioCtx_ ;
 
     MidiEngine();
 
@@ -43,7 +48,6 @@ private:
 
 public:
     static MidiEngine* instance();
-    
 
     ~MidiEngine();
 
@@ -71,8 +75,12 @@ public:
     void registerCapability(MidiIO* io);
     void unregisterCapability(MidiIO* io);
 
-    void addMidiSource(MidiConnection conn);
-    void removeMidiSource(const MidiConnection& conn);
+    void addMidiSource(Connection<MidiIO> conn);
+    void removeMidiSource(const Connection<MidiIO>& conn);
+
+    // Signal Flow Observer
+    void onBlockStart(const AudioContext& ctx) override ;
+    void onFrameEnd() override ;
 
 private:
     void routeMessage(double deltaTime, std::vector<unsigned char>* message);

@@ -15,15 +15,13 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef FILE_OBSERVER_HPP_
-#define FILE_OBSERVER_HPP_
+#ifndef IO_OBSERVER_HPP_
+#define IO_OBSERVER_HPP_
 
-#include "status/FileStatus.hpp"
-#include <filesystem>
-
-struct FileObserver {
-    virtual ~FileObserver() = default ;
-    virtual FileStatus onPathSet(const std::filesystem::path&) = 0 ;
+#include "observe/Observer.hpp"
+class IOObserver : public Observer {
+public:
+    virtual ~IOObserver() = default ;
 };
 
-#endif // FILE_OBSERVER_HPP_
+#endif // IO_OBSERVER_HPP_

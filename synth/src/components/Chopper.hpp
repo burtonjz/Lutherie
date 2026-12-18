@@ -21,7 +21,7 @@
 #include "core/ComponentNode.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 #include "interfaces/ParameterAccessor.hpp"
 
 class Chopper : 

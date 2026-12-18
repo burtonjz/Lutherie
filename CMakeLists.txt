@@ -21,14 +21,13 @@ option(LUTHERIE_DEPLOY_QT "Bundle Qt runtime libraries" OFF)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Component header generation
-
 set(COMPONENT_GENERATOR
-    ${CMAKE_SOURCE_DIR}/tools/codegen/generate_component_headers.py
+    ${CMAKE_SOURCE_DIR}/tools/generate-component-headers.py
 )
 
 # synth: Components.hpp
 set(SYNTH_COMPONENT_DIR
-    ${CMAKE_SOURCE_DIR}/synth/components
+    ${CMAKE_SOURCE_DIR}/synth/src/components
 )
 add_custom_command(
     OUTPUT ${SYNTH_COMPONENT_DIR}/Components.hpp
@@ -50,27 +49,27 @@ add_custom_target(generate_components
 )
 
 # shared: ComponentType.hpp
-set(SHARED_COMPONENT_DIR
-    ${CMAKE_SOURCE_DIR}/shared/components
+set(SHARED_TYPE_DIR
+    ${CMAKE_SOURCE_DIR}/shared/types
 )
 
 add_custom_command(
-    OUTPUT ${SHARED_COMPONENT_DIR}/ComponentType.hpp
+    OUTPUT ${SHARED_TYPE_DIR}/ComponentType.hpp
     COMMAND
         ${Python3_EXECUTABLE}
         ${COMPONENT_GENERATOR}
-        --components ${SHARED_COMPONENT_DIR}
-        --template ${SHARED_COMPONENT_DIR}/ComponentType.hpp.in
+        --components ${SYNTH_COMPONENT_DIR}
+        --template ${SHARED_TYPE_DIR}/ComponentType.hpp.in
         --target component_type
     DEPENDS
         ${COMPONENT_GENERATOR}
-        ${SHARED_COMPONENT_DIR}/ComponentType.hpp.in
+        ${SHARED_TYPE_DIR}/ComponentType.hpp.in
     COMMENT "Generating ComponentType.hpp"
     VERBATIM
 )
 
 add_custom_target(generate_component_type
-    DEPENDS ${SHARED_COMPONENT_DIR}/ComponentType.hpp
+    DEPENDS ${SHARED_TYPE_DIR}/ComponentType.hpp
 )
 
 # Project libraries and applications

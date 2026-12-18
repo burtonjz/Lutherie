@@ -79,11 +79,11 @@ uint32_t AudioDevice::outboundChannels() const {
     return outputParams_ ? outputParams_->nChannels : 0 ;
 }
 
-size_t AudioDevice::bufferSize() const {
+uint32_t AudioDevice::bufferSize() const {
     return bufferSize_ ;
 }
 
-size_t AudioDevice::sampleRate() const {
+uint32_t AudioDevice::sampleRate() const {
     return sampleRate_ ;
 }
 
@@ -421,7 +421,7 @@ void AudioDevice::pushToRingBuffer(
 void AudioDevice::processFrame(const AudioAccessor&, size_t) noexcept {
 }
 
-void AudioDevice::processBlock(size_t frames){
+void AudioDevice::flushOutputBlock(size_t frames){
     AudioAccessor& acc = accessor();
     
     for ( size_t ch = 0; ch < acc.numOutputs(); ++ch ){

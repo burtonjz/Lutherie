@@ -18,7 +18,7 @@
 #include "core/ConnectionManager.hpp"
 #include "core/Node.hpp"
 #include "core/NodeManager.hpp"
-#include "interfaces/ConnectionObserver.hpp"
+#include "observe/ConnectionObserver.hpp"
 #include "routing/ConnectionHandler.hpp"
 #include "status/ConnectionStatus.hpp"
 
@@ -90,6 +90,7 @@ ConnectionStatus ConnectionManager::handleRequest(ConnectionRequest&& req){
         return ConnectionStatus::Ignore ;
     }
 
+    notifyObservers(*obNode, *ibNode, req);
     return ConnectionStatus::Ok ;
 }
 
@@ -130,4 +131,15 @@ ConnectionStatus ConnectionManager::notifyHandlers(
     return notified.empty()
         ? ConnectionStatus::Ignore
         : ConnectionStatus::Ok ;
+}
+
+void ConnectionManager::notifyObservers(
+    Node& ob,
+    Node& ib,
+    const ConnectionRequest& req
+) const {
+    for ( auto* obs : observers_ ){
+        if ( req.remove() ) obs->onConnectionRemoved(&ob, &ib, req);
+        else                obs->onConnectionAdded(&ob, &ib, req);
+    }
 }

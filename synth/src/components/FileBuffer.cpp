@@ -34,7 +34,7 @@ FileBuffer::FileBuffer(int id):
     addCapability<Capability::File>(this);
 }
 
-FileStatus FileBuffer::onPathSet(const std::filesystem::path& path){
+void FileBuffer::onPathSet(const std::filesystem::path& path){
     const char* sPath = path.c_str();
 
     info_ = {};
@@ -43,7 +43,7 @@ FileStatus FileBuffer::onPathSet(const std::filesystem::path& path){
     file_ = sf_open(path.c_str(), SFM_READ, &info_);
     if ( !file_ ){
         SPDLOG_ERROR("Error opening file: {}", sf_strerror(nullptr));
-        return FileStatus::LoadFailed ;
+        return ;
     }
     SPDLOG_DEBUG(
         "file {} loaded. Channels={}, SampleRate={}, Frames={}", 
@@ -60,7 +60,7 @@ FileStatus FileBuffer::onPathSet(const std::filesystem::path& path){
 
     processBuffer();
 
-    return FileStatus::Ok ;
+    return ;
 }
 
 void FileBuffer::onPrepare(AudioContext ctx){

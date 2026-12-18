@@ -18,12 +18,13 @@
 #ifndef CONNECT_OBSERVER_IMPL_HPP_
 #define CONNECT_OBSERVER_IMPL_HPP_
 
+#include "observe/ObserverList.hpp"
 #include "routing/ConnectionTraits.hpp"
 #include "status/ConnectionStatus.hpp"
 #include <vector>
 
 // base virtual
-class ObserverHandler {
+class IOObserverHandler {
 public:
     virtual ConnectionStatus addObserver(
         IOObserver* obs, size_t ch
@@ -40,13 +41,13 @@ class ConnectObserverImpl {} ;
 
 template<typename T>
 class ConnectObserverImpl<T, true> :
-    public ObserverHandler
+    public IOObserverHandler
 {
 private:
     using Traits = ConnectionTraits<T> ;
     using TObserver = typename Traits::TObserver ;
 
-    std::vector<std::vector<TObserver*>> observers_ ;
+    std::vector<ObserverList<TObserver*>> observers_ ;
 
     T& owner() { return static_cast<T&>(*this); }
     
@@ -57,9 +58,7 @@ public:
 
     template <typename F>
     constexpr void forEachObserver(size_t ch, F&& func){
-        for ( auto& obs : observers_[ch] ){
-            func(obs);
-        }
+        observers_[ch].forEach(func);
     }
 
     ConnectionStatus addObserver(IOObserver* obs, size_t ch) override {
@@ -68,11 +67,10 @@ public:
         TObserver* tobs = dynamic_cast<TObserver*>(obs);
         if ( !tobs ) return ConnectionStatus::InvalidDerivation ;
         
-        auto& o = observers_(ch);
-        auto it = std::find(o.begin(), o.end(), tobs);
-        if ( it != o.end() ) return ConnectionStatus::DuplicateConnection ;
-        o.push_back(tobs);
-        return ConnectionStatus::Ok ;
+        bool res = observers_[ch].addObserver(tobs);
+        if ( res ) return ConnectionStatus::Ok ;
+        
+        return ConnectionStatus::Ignore ;
     }
 
     ConnectionStatus removeObserver(IOObserver* obs, size_t ch) override {
@@ -81,11 +79,10 @@ public:
         TObserver* tobs = dynamic_cast<TObserver*>(obs);
         if ( !tobs ) return ConnectionStatus::InvalidDerivation ;
         
-        auto& o = observers_(ch);
-        auto it = std::find(o.begin(), o.end(), tobs);
-        if ( it == o.end() ) return ConnectionStatus::MissingOnRemove ;
-        o.erase(it);
-        return ConnectionStatus::Ok ;
+        bool res = observers_[ch].removeObserver(tobs);
+        if ( res ) return ConnectionStatus::Ok ;
+        
+        return ConnectionStatus::Ignore ;
     }
 };
 

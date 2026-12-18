@@ -21,7 +21,7 @@
 #include "core/ComponentNode.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include "interfaces/ParameterAccessor.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 #include "interfaces/MidiProcessor.hpp"
 
 class Sequencer :

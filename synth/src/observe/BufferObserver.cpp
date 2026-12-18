@@ -15,16 +15,28 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef AUDIO_OBSERVER_HPP_
-#define AUDIO_OBSERVER_HPP_
+#include "observe/BufferObserver.hpp"
+#include "capabilities/BufferIO.hpp"
 
-#include "interfaces/IOObserver.hpp"
-#include <span>
+size_t BufferObserver::maxBufferSize() const {
+    size_t result = 0 ;
+    for ( const auto& conn : buffers_ ){
+        result = std::max(
+            result,
+            conn.io->outputView(conn.channel).size()
+        );
+    }
 
-class AudioObserver : public IOObserver {
-public:
-    virtual ~AudioObserver() = default ;
-    virtual void onData(size_t ch, std::span<const double> data) noexcept = 0 ;
-};
+    return result ;
+}
 
-#endif // AUDIO_OBSERVER_HPP_
+double BufferObserver::aggregateBuffers(size_t position) const {
+    double result = 0.0 ;
+
+    for ( const auto& conn : buffers_ ){
+        const auto input = conn.io->outputView(conn.channel);
+        if ( position < input.size() ) result += input[position];
+    }
+
+    return result ;
+}

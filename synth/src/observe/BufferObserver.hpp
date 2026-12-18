@@ -15,18 +15,37 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef SLOT_BANK_OBSERVER_HPP_
-#define SLOT_BANK_OBSERVER_HPP_
+#ifndef BUFFER_OBSERVER_HPP_
+#define BUFFER_OBSERVER_HPP_
 
-#include "params/SlotBankConfig.hpp"
+#include "observe/IOObserver.hpp"
+#include "interfaces/BufferRW.hpp"
+#include "routing/ConnectionSet.hpp"
 
 // forward declarations
-class SlotBank ;
+class BufferIO ;
 
-class SlotBankObserver {
+class BufferObserver : public IOObserver {
 public:
-    virtual ~SlotBankObserver() = default ;
-    virtual void slotsChanged(const SlotBank&, SlotOp, SlotIndex) = 0 ;
+    // public event handles
+    virtual void onBufferConnected(){ onBufferUpdated(); }
+    virtual void onBufferDisconnected(){ onBufferUpdated(); }
+    virtual void onBufferUpdated(){}
+
+    virtual void onOutputChannelReady(){};
+    
+    virtual ~BufferObserver() = default ;
+
+protected:
+    BufferObserver();
+
+    size_t maxBufferSize() const ;
+    double aggregateBuffers(size_t position) const ;
+
+private:
+    friend BufferIO ;
+    ConnectionSet<BufferIO> buffers_ ;
+
 };
 
-#endif // SLOT_BANK_OBSERVER_HPP_
+#endif // BUFFER_OBSERVER_HPP_

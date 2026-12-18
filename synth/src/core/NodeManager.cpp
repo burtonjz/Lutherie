@@ -20,7 +20,7 @@
 #include "components/Components.hpp" // IWYU pragma: keep
 #include "capabilities/Parameters.hpp" // IWYU pragma: keep
 #include "capabilities/MidiIO.hpp" // IWYU pragma: keep
-#include "interfaces/NodeObserver.hpp"
+#include "observe/NodeObserver.hpp"
 #include <stdexcept>
 
 NodeManager* NodeManager::instance(){
@@ -154,14 +154,8 @@ void NodeManager::reset(){
     components_.clear();
 }
 
-void NodeManager::modulateParameters(){
+void NodeManager::onFrameStart(){
     for ( auto [_, p] : parameters_ ){
         p->modulate();
-    }
-}
-
-void NodeManager::flushMidiQueues(){
-    for ( auto [_, m] : midi_ ){
-        m->processEvents();
     }
 }

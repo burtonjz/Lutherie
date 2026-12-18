@@ -16,7 +16,7 @@
  */
 
 #include "capabilities/BufferIO.hpp"
-#include "interfaces/BufferObserver.hpp"
+#include "observe/BufferObserver.hpp"
 
 BufferIO::BufferIO(Node& parent, BufferProcessor& processor, size_t inputs, size_t outputs):
     Capability(parent),

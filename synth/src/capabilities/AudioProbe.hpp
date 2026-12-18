@@ -18,7 +18,7 @@
 #ifndef AUDIO_PROBE_HPP_
 #define AUDIO_PROBE_HPP_
 
-#include "interfaces/AudioObserver.hpp"
+#include "observe/AudioObserver.hpp"
 #include "interfaces/AudioAnalyzer.hpp"
 #include "capabilities/Capability.hpp"
 #include "interfaces/DataSink.hpp"

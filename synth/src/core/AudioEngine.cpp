@@ -18,10 +18,8 @@
 #include "core/AudioEngine.hpp"
 #include "core/AudioDevice.hpp"
 #include "core/NodeManager.hpp"
-#include "core/MidiEngine.hpp"
+#include "capabilities/AudioIO.hpp"
 #include "config/Config.hpp"
-#include "dsp/math.hpp"
-#include "signal/SignalController.hpp"
 #include "types/ConnectionEndpoint.hpp"
 #include "types/ConnectionType.hpp"
 #include "types/NodeType.hpp"
@@ -34,10 +32,6 @@ AudioEngine* AudioEngine::instance(){
 }
 
 AudioEngine::AudioEngine():
-    ConnectionObserver(
-        {NodeType::COMPONENT},
-        {SocketType::ModulationInbound, SocketType::ModulationOutbound}
-    ),
     chain_(),
     active_()
 {}
@@ -197,11 +191,7 @@ bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
     initialized_ = false ;
 
     // TODO: Support a list of preferred devices.
-
-    for ( auto* obs : observers_ ){
-        obs->onDeviceActivated(dev);
-    }
-
+    notifyDeviceActivated(dev);
     return true ;
 }
 
@@ -235,9 +225,7 @@ bool AudioEngine::deactivateDevice(uint32_t id){
     // Remove non-owning input reference before destroying the device.
     std::erase(inputs_, dev);
 
-    for ( auto* obs : observers_ ){
-        obs->onDeviceDeactivated(dev);
-    }
+    notifyDeviceDeactivated(dev);
 
     active_.erase(it);
     initialized_ = false ;
@@ -430,14 +418,39 @@ int AudioEngine::recordCallback(
     return 0 ;
 }
 
+void AudioEngine::onConnectionAdded(Node* ob, Node* ib, const ConnectionRequest& req){
+    NodeManager* nm = NodeManager::instance();
+
+    if ( req.type() != ConnectionType::Modulation ) return ;
+
+    auto* obIO = nm->asCapability<Capability::AudioIO>(ob->nodeContext());
+    auto* ibIO = nm->asCapability<Capability::AudioIO>(ib->nodeContext());
+
+    if ( !obIO || !ibIO ) return ;
+
+    chain_.setDependency(obIO, ibIO);
+}
+
+void AudioEngine::onConnectionRemoved(Node* ob, Node* ib, const ConnectionRequest& req){
+    NodeManager* nm = NodeManager::instance();
+
+    if ( req.type() != ConnectionType::Modulation ) return ;
+
+    auto* obIO = nm->asCapability<Capability::AudioIO>(ob->nodeContext());
+    auto* ibIO = nm->asCapability<Capability::AudioIO>(ib->nodeContext());
+
+    if ( !obIO || !ibIO ) return ;
+
+    chain_.removeDependency(obIO, ibIO);
+}
+
 void AudioEngine::processSignal(
     double* output,
     size_t frames,
     int sampleRate,
     size_t outputChannels
-){
+) noexcept {
     auto* engine = AudioEngine::instance();
-    auto* signal = SignalController::instance();
 
     if ( !output || outputChannels == 0 || sampleRate <= 0 ) return ;
 
@@ -449,8 +462,12 @@ void AudioEngine::processSignal(
         0.0
     );
 
-    // Feed inputs into source nodes
-    for ( auto* dev : engine->inputDevices() ){
+    engine->prepareSourceDevices(frames);
+    engine->processSignalChain(output, frames);
+}
+
+void AudioEngine::prepareSourceDevices(size_t frames) noexcept {
+    for ( auto* dev : inputDevices() ){
         for ( size_t i = 0; i < dev->inboundChannels(); ++i ){
             auto& ring = dev->inboundBuffer(i);
             auto& scratch = dev->outboundScratch(i);
@@ -467,25 +484,36 @@ void AudioEngine::processSignal(
                     0.0
                 );
             }
-            dev->processBlock(frames);
         }
+        dev->flushOutputBlock(frames);
     }
+}
 
-    // Process Graph
-    auto* nm = NodeManager::instance();
+void AudioEngine::processSignalChain(double* output, size_t frames) noexcept {
+    auto chain = chain_.signalChain();
+    const size_t numOutputs = primary_->outboundChannels();
+    
+    notifyBlockStart({
+        .sampleRate = primary_->sampleRate(), 
+        .bufferSize = primary_->bufferSize()
+    });
 
-    const float sampleDt = 1.0f / static_cast<float>(sampleRate);
-    nm->flushMidiQueues();
-    for ( size_t i = 0; i < frames; ++i ){
-        nm->modulateParameters();
-        auto [frameOutput, outputSize] = signal->processSignalChain();
-        MidiEngine::instance()->tick(sampleDt);
-
-        const size_t channels = std::min(outputSize, outputChannels);
-        double* outFrame = output + i * outputChannels ;
-
-        for ( size_t j = 0; j < channels; ++j ){
-            outFrame[j] = dsp::fastAtan(frameOutput[j]);
+    for ( size_t frame = 0; frame < frames; ++frame ){
+        notifyFrameStart();
+        for ( AudioIO*  io : chain ){
+            io->processFrame();
+            io->tick();
         }
+
+        for ( size_t ch = 0 ; ch < numOutputs; ++ch ){
+            double& o = output[frame * numOutputs + ch];
+            const ConnectionSet<AudioIO>* sinks = chain_.sinks({.io=primary_, .channel=ch});
+            if ( !sinks ) continue ;
+            for ( const auto& [io, ioCh] : *sinks ){
+                o += io->lastSample(ioCh);
+            }
+        }
+        notifyFrameEnd();
     }
+    notifyBlockEnd();
 }

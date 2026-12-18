@@ -15,28 +15,31 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "interfaces/BufferObserver.hpp"
-#include "capabilities/BufferIO.hpp"
+#ifndef FILE_OBSERVER_HPP_
+#define FILE_OBSERVER_HPP_
 
-size_t BufferObserver::maxBufferSize() const {
-    size_t result = 0 ;
-    for ( const auto& conn : buffers_ ){
-        result = std::max(
-            result,
-            conn.buffer->outputView(conn.channel).size()
+#include "observe/Observer.hpp"
+#include "observe/ObserverHandler.hpp"
+#include <filesystem>
+
+class FileObserver : public Observer {
+public:
+    virtual ~FileObserver() = default ;
+    virtual void onPathSet(const std::filesystem::path& path) = 0 ;
+};
+
+class FileObserverHandler : 
+    public ObserverHandlerImpl<FileObserver>
+{
+public:
+    virtual ~FileObserverHandler() = default ;
+
+    void notifyPathSet(const std::filesystem::path& path){
+        notify(
+            &FileObserver::onPathSet,
+            path
         );
     }
+};
 
-    return result ;
-}
-
-double BufferObserver::aggregateBuffers(size_t position) const {
-    double result = 0.0 ;
-
-    for ( const auto& conn : buffers_ ){
-        const auto input = conn.buffer->outputView(conn.channel);
-        if ( position < input.size() ) result += input[position];
-    }
-
-    return result ;
-}
+#endif // FILE_OBSERVER_HPP_

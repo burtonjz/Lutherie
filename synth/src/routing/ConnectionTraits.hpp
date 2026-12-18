@@ -19,7 +19,7 @@
 #define CONNECTION_TRAITS_HPP_
 
 // specialized by each interface/capability that implements a connection handler
-#include "interfaces/IOObserver.hpp"
+#include "observe/IOObserver.hpp"
 #include "types/ConnectionType.hpp"
 #include "types/SocketType.hpp"
 

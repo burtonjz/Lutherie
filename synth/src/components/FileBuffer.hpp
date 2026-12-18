@@ -19,7 +19,7 @@
 #define FILE_BUFFER_HPP_
 
 #include "core/ComponentNode.hpp"
-#include "interfaces/FileObserver.hpp"
+#include "observe/FileObserver.hpp"
 #include "interfaces/BufferProcessor.hpp"
 #include "interfaces/ComponentInfo.hpp"
 #include <sndfile.h>
@@ -43,8 +43,8 @@ public:
     FileBuffer(FileBuffer&&) = delete ;
     FileBuffer& operator=(FileBuffer&&) = delete ;
 
-    // File Listener
-    FileStatus onPathSet(const std::filesystem::path& path) override ;
+    // File Observer
+    void onPathSet(const std::filesystem::path& path) override ;
 
     // Buffer Processor
     void processBuffer() override ;

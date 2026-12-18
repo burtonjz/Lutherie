@@ -18,13 +18,38 @@
 #ifndef NODE_OBSERVER_HPP_
 #define NODE_OBSERVER_HPP_
 
+#include "observe/Observer.hpp"
+#include "observe/ObserverHandler.hpp"
+
 // forward declarations
 class Node ;
 
-class NodeObserver {
+class NodeObserver : public Observer {
 public:
     virtual void onNodeAdded(Node*){};
     virtual void onNodeRemoved(Node*){};
 };
+
+class NodeObserverHandler : 
+    public ObserverHandlerImpl<NodeObserver>
+{
+public:
+    virtual ~NodeObserverHandler() = default ;
+
+    void notifyNodeAdded(Node* node){
+        notify(
+            &NodeObserver::onNodeAdded,
+            node
+        );
+    }
+
+    void notifyNodeRemoved(Node* node){
+        notify(
+            &NodeObserver::onNodeRemoved,
+            node
+        );
+    }
+};
+
 
 #endif // NODE_OBSERVER_HPP_

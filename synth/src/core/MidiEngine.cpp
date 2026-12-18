@@ -128,12 +128,24 @@ void MidiEngine::unregisterCapability(MidiIO* io){
     );
 }
 
-void MidiEngine::addMidiSource(MidiConnection conn){    
+void MidiEngine::addMidiSource(Connection<MidiIO> conn){    
     sources_.insert(std::move(conn));
 }
 
-void MidiEngine::removeMidiSource(const MidiConnection& conn){
+void MidiEngine::removeMidiSource(const Connection<MidiIO>& conn){
     sources_.erase(conn);
+}
+
+void MidiEngine::onBlockStart(const AudioContext& ctx){
+    audioCtx_ = ctx ;
+    for ( auto* io : capabilities_ ){
+        io->processEvents();
+    }
+}
+
+void MidiEngine::onFrameEnd(){
+    float sampleDt = 1.0f / audioCtx_.sampleRate ;
+    tick(sampleDt);
 }
 
 void MidiEngine::routeMessage(double, std::vector<unsigned char>* message){
@@ -175,7 +187,7 @@ void MidiEngine::processMsgNoteOn(uint8_t channel, uint8_t note, uint8_t vel){
 
     MidiNote n(channel, note, vel, NoteStatus::PRESSED);
     for ( auto& s : sources_ ){
-        s.midi->handleKeyPressed(n, s.channel);
+        s.io->handleKeyPressed(n, s.channel);
     }
 }
 
@@ -187,7 +199,7 @@ void MidiEngine::processMsgNoteOff(uint8_t channel, uint8_t note, uint8_t vel){
 
     MidiNote n(channel, note, vel, NoteStatus::RELEASED);
     for ( auto& s : sources_ ){
-        s.midi->handleKeyReleased(n, s.channel);
+        s.io->handleKeyReleased(n, s.channel);
     }
 }
 
@@ -197,7 +209,7 @@ void MidiEngine::processMsgPitchbend(uint8_t channel, float pitchbend){
         channel, pitchbend
     );
     for ( auto& s : sources_ ){
-        s.midi->handlePitchbend(pitchbend, s.channel);
+        s.io->handlePitchbend(pitchbend, s.channel);
     }
 }
 

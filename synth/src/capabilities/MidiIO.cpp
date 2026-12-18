@@ -16,7 +16,7 @@
  */
 
 #include "capabilities/MidiIO.hpp"
-#include "interfaces/MidiObserver.hpp" // IWYU pragma: keep
+#include "observe/MidiObserver.hpp" // IWYU pragma: keep
 #include "interfaces/MidiProcessor.hpp"
 #include "midi/MidiNote.hpp"
 #include <spdlog/spdlog.h>

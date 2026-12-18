@@ -15,12 +15,16 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef IO_OBSERVER_HPP_
-#define IO_OBSERVER_HPP_
+#ifndef AUDIO_OBSERVER_HPP_
+#define AUDIO_OBSERVER_HPP_
 
-class IOObserver {
+#include "observe/IOObserver.hpp"
+#include <span>
+
+class AudioObserver : public IOObserver {
 public:
-    virtual ~IOObserver() = default ;
+    virtual ~AudioObserver() = default ;
+    virtual void onData(size_t ch, std::span<const double> data) noexcept = 0 ;
 };
 
-#endif // IO_OBSERVER_HPP_
+#endif // AUDIO_OBSERVER_HPP_

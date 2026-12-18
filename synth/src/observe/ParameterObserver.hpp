@@ -18,16 +18,35 @@
 #ifndef PARAMETER_OBSERVER_HPP_
 #define PARAMETER_OBSERVER_HPP_
 
+#include "observe/Observer.hpp"
+#include "observe/ObserverHandler.hpp"
 #include "types/ParameterType.hpp"
 #include <cstdint>
 
 // forward declarations
 class ParameterDefinition ;
 
-struct ParameterObserver {
+class ParameterObserver : public Observer {
 public:
     virtual ~ParameterObserver() = default ;
     virtual void onParameterChanged(ParameterType, uint16_t /*slot*/){} ;
+};
+
+class ParameterObserverHandler : 
+    public ObserverHandlerImpl<ParameterObserver>
+{
+public:
+    virtual ~ParameterObserverHandler() = default ;
+
+    void notifyParameterChanged(
+        ParameterType p,
+        uint16_t slot
+    ){
+        notify(
+            &ParameterObserver::onParameterChanged,
+            p, slot
+        );
+    }
 };
 
 #endif // PARAMETER_OBSERVER_HPP_

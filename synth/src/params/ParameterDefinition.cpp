@@ -16,7 +16,7 @@
  */
 
 #include "ParameterDefinition.hpp"
-#include "interfaces/ParameterObserver.hpp"
+#include "observe/ParameterObserver.hpp"
 #include "params/ParameterSlot.hpp"
 #include "params/SlotBank.hpp"
 #include <spdlog/spdlog.h>
