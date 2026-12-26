@@ -131,7 +131,7 @@ void DataApiHandler::onClientConnection(int sock){
 
 void DataApiHandler::sendApiData(DataApiHeader header, const double* data, const size_t size){
     static const size_t headerSize = sizeof(DataApiHeader);
-    static_assert(headerSize == 16, "DataApiHeader size changed -- check for padding before memcpy");
+    static_assert(headerSize == 24, "DataApiHeader size changed -- check for padding before memcpy");
 
     header.size = static_cast<uint64_t>(size * sizeof(double));
 
@@ -151,10 +151,8 @@ void DataApiHandler::sendApiData(DataApiHeader header, const double* data, const
         }
     }
 
-    SPDLOG_DEBUG("Data API sent buffer of size {} for component {} channel {}", 
-        buffer.size(), 
-        header.componentId, 
-        header.channel
+    SPDLOG_DEBUG("Data API sent buffer with header = {}", 
+        header.toString()
     );
 }
 

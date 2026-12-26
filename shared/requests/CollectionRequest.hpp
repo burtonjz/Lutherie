@@ -19,62 +19,115 @@
 #define __COLLECTION_REQUEST_HPP_
 
 #include "meta/CollectionDescriptor.hpp"
+#include "contexts/NodeContext.hpp"
+#include "requests/Request.hpp"
+#include "types/CollectionAction.hpp"
+#include "status/RequestStatus.hpp"
+#include "types/CollectionStructure.hpp"
+#include "types/CollectionTraits.hpp"
 
-#include <optional>
 #include <nlohmann/json.hpp>
-
 
 using json = nlohmann::json ;
 
-enum class CollectionAction {
-    ADD,
-    REMOVE,
-    GET,
-    GET_ALL,
-    SET,
-    ADD_ALL,
-    RESET
+class BaseCollectionRequest : public Request {
+private:
+    CollectionDescriptor descriptor_ ;
+    NodeContext ctx_ ;
+    CollectionAction action_ ;
+    
+public:
+    BaseCollectionRequest(
+        const CollectionDescriptor& cd, 
+        const NodeContext& ctx,
+        CollectionAction action
+    );
+
+    ~BaseCollectionRequest() = default ;
+
+    const CollectionDescriptor& descriptor() const ;
+    const NodeContext& node() const ;
+    CollectionAction action() const ;
+
 };
 
-struct CollectionRequest {
-    CollectionAction action ;
-    int componentId ;
+template <CollectionActionId A, CollectionStructureId S>
+class CollectionRequest :
+    public BaseCollectionRequest,
+    public CollectionValueStorage<S, CollectionActionTraits<A>::hasValue>,
+    public CollectionContainerStorage<S, CollectionActionTraits<A>::hasContainer>,
+    public CollectionIndexStorage<CollectionActionTraits<A>::hasIndex>
+{
+    using ATraits = CollectionActionTraits<A> ;
+    using STraits = CollectionStructureTraits<S> ;
 
-    std::optional<json> value ; // for ADD/SET
-    std::optional<size_t> index ; // for REMOVE, output for ADD
+    using Value = CollectionValueStorage<S, ATraits::hasValue>;
+    using Container = CollectionContainerStorage<S, ATraits::hasContainer>;
+    using Index = CollectionIndexStorage<ATraits::hasIndex>;
 
-    static constexpr std::array<std::pair<CollectionAction, const char*>, 7> actionMap = {{
-        {CollectionAction::ADD, "add_collection_value"},
-        {CollectionAction::REMOVE, "remove_collection_value"},
-        {CollectionAction::GET, "get_collection_value"},
-        {CollectionAction::GET_ALL, "get_collection_values"},
-        {CollectionAction::SET, "set_collection_value"},
-        {CollectionAction::ADD_ALL, "add_collection_values"},
-        {CollectionAction::RESET, "reset_collection"}
-    }};
+    /*
+    Templated constructors use C++20 requires so only the trait-defined constructor inputs
+    is compiled for any given template. It's a lot of boilerplate but ensures only the 
+    correct definitions are present (unlike using a conditional/monostate solution)
+    */
 
-    static CollectionAction actionFromJson(const std::string& str);
+    // Base constructor (GET_ALL + RESET Actions)
+    CollectionRequest() 
+    requires (
+        !ATraits::valueInput() && !ATraits::containerInput() && !ATraits::indexInput()
+    ){}
 
-    const std::string actionToJson() const ;
+    // Value-only constructor (ADD Action)
+    CollectionRequest(
+        const CollectionDescriptor& cd, 
+        const NodeContext& ctx,
+        typename STraits::ValueType value
+    ) requires ( 
+        ATraits::valueInput() && !ATraits::containerInput() && !ATraits::indexInput()
+    ):
+        BaseCollectionRequest(cd, ctx, A),
+        Value(std::move(value))
+    {}
 
-    bool valid(const CollectionDescriptor& d) const ;
-    bool validateSyncParams(const CollectionDescriptor& d, const json& value) const ;
+    // Index-only constructor (REMOVE + GET Actions)
+    CollectionRequest(
+        const CollectionDescriptor& cd, 
+        const NodeContext& ctx,
+        size_t idx
+    ) requires ( 
+        ATraits::indexInput() && !ATraits::valueInput() && !ATraits::containerInput()
+    ):
+        BaseCollectionRequest(cd, ctx, A),
+        Index(std::move(idx))
+    {}
 
-    std::string toString() const ;
+    // Container-only constructor (ADD_ALL Action)
+    CollectionRequest(
+        const CollectionDescriptor& cd, 
+        const NodeContext& ctx,
+        typename STraits::ContainerType values
+    ) requires ( 
+        ATraits::containerInput() && !ATraits::valueInput() && !ATraits::indexInput()
+    ):
+        BaseCollectionRequest(cd, ctx, A),
+        Container(std::move(values))
+    {}
+
+    // Value+Index constructor (SET Action)
+    CollectionRequest(
+        const CollectionDescriptor& cd, 
+        const NodeContext& ctx,
+        typename STraits::ValueType value,
+        size_t idx
+    ) requires ( 
+        ATraits::valueInput() && ATraits::indexInput() && !ATraits::containerInput()
+    ):
+        BaseCollectionRequest(cd, ctx, A),
+        Value(std::move(value)),
+        Index(std::move(idx))
+    {}
 };
 
-inline void to_json(json& j, const CollectionRequest& req){
-    j["action"] = req.actionToJson();
-    j["componentId"] = req.componentId ;
-    if ( req.value.has_value() ) j["value"] = *req.value ;
-    if ( req.index.has_value() ) j["index"] = *req.index ;
-}
-
-inline void from_json(const json& j, CollectionRequest& req){
-    req.action = req.actionFromJson(j["action"]);
-    req.componentId = j["componentId"];
-    if ( j.contains("value") ) req.value = j["value"] ;
-    if ( j.contains("index") ) req.index = j["index"] ;
-}
+using CollectionRequest
 
 #endif // __COLLECTION_REQUEST_HPP_

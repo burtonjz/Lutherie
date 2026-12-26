@@ -27,6 +27,9 @@
 #include <cstdint>
 #include <rtaudio/RtAudio.h>
 
+using DeviceMap = std::unordered_map<uint32_t, RtAudio::DeviceInfo> ;
+using DeviceView = std::ranges::values_view<std::ranges::ref_view<DeviceMap>> ;
+
 class AudioEngine : 
     public ConnectionObserver,
     public DeviceObserverHandler,
@@ -39,7 +42,7 @@ private:
     std::vector<std::unique_ptr<AudioDevice>> active_ ;
     std::vector<AudioDevice*> inputs_ ;
 
-    std::unordered_map<uint32_t, RtAudio::DeviceInfo> available_ ;
+    DeviceMap available_ ;
 
     bool initialized_ = false ;
     bool running_ = false ;
@@ -58,14 +61,17 @@ public:
     // void initialize();
     void start();
     void stop();
+    void reset();
+
     bool started() const ;
 
-    inline auto availableDevices();
+    DeviceView availableDevices();
     AudioDevice* primaryDevice();
     const std::vector<AudioDevice*>& inputDevices() const ;
 
-    bool activateDevice(uint32_t id, bool preferred = false);
+    AudioDevice* activateDevice(uint32_t id, bool preferred = false);
     bool deactivateDevice(uint32_t id);
+    
 
     // callbacks based on device type
     static int duplexCallback(
@@ -116,6 +122,5 @@ private:
 
     AudioDevice::Mode fromInfo(const RtAudio::DeviceInfo& info) const ;
 };
-
 
 #endif // AUDIO_ENGINE_HPP_

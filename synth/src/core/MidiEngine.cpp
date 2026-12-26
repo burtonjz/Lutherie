@@ -18,7 +18,6 @@
 #include "core/MidiEngine.hpp"
 #include "capabilities/MidiIO.hpp"
 #include "midi/MidiCommand.hpp"
-#include "midi/MidiControlRouter.hpp"
 #include "midi/MidiNote.hpp"
 
 #include <spdlog/spdlog.h>
@@ -40,7 +39,8 @@ void MidiEngine::computePitchbendScaleFactor(){
 std::array<double,16384> MidiEngine::pitchbendScaleFactor_ ;
 
 MidiEngine::MidiEngine():
-    midiIn_()
+    midiIn_(),
+    router_()
 {
     computePitchbendScaleFactor();
 }
@@ -89,7 +89,7 @@ const std::map<int, std::string>& MidiEngine::availableDevices(){
     return available_ ;
 }
 
-bool MidiEngine::selectDevice(int id){
+bool MidiEngine::selectDevice(int id, bool /*preferred*/){
     if ( !available_.contains(id) ){
         SPDLOG_ERROR("invalid device id.");
         return false ;
@@ -226,7 +226,7 @@ void MidiEngine::processMsgControl(uint8_t channel, uint8_t ctrlID, uint8_t ctrl
         channel, ctrlID, ctrlValue
     );
     // TODO: fold control router into engine.
-    MidiControlRouter::instance()->handleEvent(ctrlID, ctrlValue);
+    router_.handleEvent(ctrlID, ctrlValue);
 }
 
 void MidiEngine::processMsgProgram(uint8_t channel, uint8_t program){

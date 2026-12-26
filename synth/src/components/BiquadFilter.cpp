@@ -198,7 +198,7 @@ double BiquadFilter::modulate(double value, ModulationData* mData) const {
     return output ;
 }
 
-void BiquadFilter::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void BiquadFilter::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     if ( dirty_ ){
         calculateCoefficients();
         dirty_ = false ;

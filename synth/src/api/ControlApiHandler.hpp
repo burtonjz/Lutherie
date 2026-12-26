@@ -18,15 +18,16 @@
 #ifndef CONTROL_API_HANDLER_HPP_
 #define CONTROL_API_HANDLER_HPP_
 
+#include "meta/CollectionDescriptor.hpp"
+#include "types/ComponentType.hpp"
 #include <nlohmann/json.hpp>
 #include <functional>
+#include <unordered_set>
 
-#include "core/BaseComponent.hpp"
-#include "meta/CollectionDescriptor.hpp"
-#include "requests/ConnectionRequest.hpp"
-#include "requests/CollectionRequest.hpp"
-#include "params/ParameterMap.hpp"
-
+// forward declarations
+class Parameters ;
+class ConnectionRequest ;
+struct CollectionRequest ;
 
 using json = nlohmann::json ;
 using IdMap = std::unordered_map<int,int> ;
@@ -58,8 +59,8 @@ public:
     */
     // engine management
     json getAudioDevices(const json& request);
-    json setAudioDevice(const json& request);
-    json getAudioConfig(const json& request);
+    json activateAudioDevice(const json& request);
+    json getAudioDevice(const json& request);
     json getMidiDevices(const json& request);
     json setMidiDevice(const json& request);
     json setState(const json& request);
@@ -71,8 +72,7 @@ public:
     // component management
     json addComponent(const json& request);
     json removeComponent(const json& request);
-    json parseConnectionRequest(const json& request);
-    bool routeConnectionRequest(const ConnectionRequest& request);
+    json handleConnectionRequest(const json& request);
     json syncComponent(const json& request);
     
     // parameter management
@@ -80,19 +80,12 @@ public:
     json setParameter(const json& request);
     json getParameterDefault(const json& request);
     json setParameterDefault(const json& request);
-    json getParameterValueRange(const json& request);
-    json setParameterValueRange(const json& request);
+    json getParameterLimits(const json& request);
+    json setParameterLimits(const json& request);
     json resetParameter(const json& request);    
 
     // collection management
     json parseCollectionRequest(const json& request);
-    json addCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request);
-    json removeCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request);
-    json getCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request);
-    json getCollectionValues(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request);
-    json setCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request);
-    json addCollectionValues(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request);
-    json resetCollection(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request);
 
     // modulation management
     json getModulationStrategy(const json& request);
@@ -121,7 +114,6 @@ private:
     bool loadCreateComponent(const json& components, IdMap& idMap);
     bool loadCreateComponentSetParameters(int id, const json& params);
     bool loadCreateComponentSetCollection(int id, const json& collection);
-
     bool loadConnectComponent(const json& config);
     bool loadMidiControls(const json& controls);
     void loadUpdateIds(json& j, const std::unordered_map<int, int>& idMap);
@@ -129,6 +121,13 @@ private:
     // collection helpers
     const CollectionDescriptor& getCollectionDescriptor(ComponentType t) const ;
     bool validateCollectionJson(const json& j, CollectionStructure s) const ;
+
+    template <typename F>
+    void registerHandler(const std::string& name, F func){
+        handlers_[name] = [this, func](const json& request){
+            return (this->*func)(request);
+        };
+    }
 };
 
 

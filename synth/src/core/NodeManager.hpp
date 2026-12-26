@@ -33,6 +33,7 @@ using json = nlohmann::json ;
 class DeviceNode ;
 class ComponentNode ;
 class NodeObserver ;
+class Parameters ;
 
 class NodeManager : 
     public DeviceObserver,
@@ -46,7 +47,6 @@ private:
 
     // cache some interfaces/capabilities for hot path
     std::unordered_map<NodeContext, Parameters*> parameters_ ;
-    std::unordered_map<NodeContext, MidiIO*> midi_ ;
 
     std::vector<NodeObserver*> observers_ ;
     NodeManager();
@@ -65,9 +65,8 @@ public:
     void onDeviceActivated(DeviceNode* dev) override ;
     void onDeviceDeactivated(DeviceNode* dev) override ;
 
-    int createComponent(ComponentType typ);
-    
-    void removeComponent(int id);
+    NodeContext createComponent(ComponentType typ);
+    bool removeComponent(NodeContext ctx);
 
     Node* node(NodeContext ctx);
     ComponentNode* component(int id);

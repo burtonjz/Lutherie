@@ -18,6 +18,7 @@
 #ifndef MIDI_ENGINE_HPP_
 #define MIDI_ENGINE_HPP_
 
+#include "midi/MidiControlRouter.hpp"
 #include "observe/SignalFlowObserver.hpp"
 #include "routing/ConnectionSet.hpp"
 #include <cstdint>
@@ -35,6 +36,8 @@ private:
 
     std::map<int, std::string> available_ ;
     int selectedDevice_ = -1 ;
+
+    MidiControlRouter router_ ;
 
     std::vector<MidiIO*> capabilities_ ;
     ConnectionSet<MidiIO> sources_ ;
@@ -62,7 +65,7 @@ public:
     void stop();
 
     const std::map<int, std::string>& availableDevices();
-    bool selectDevice(int id);
+    bool selectDevice(int id, bool preferred);
 
     static void midiCallback(
         double deltaTime, 

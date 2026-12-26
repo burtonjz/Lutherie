@@ -47,7 +47,7 @@ private:
     using Traits = ConnectionTraits<T> ;
     using TObserver = typename Traits::TObserver ;
 
-    std::vector<ObserverList<TObserver*>> observers_ ;
+    std::vector<ObserverList<TObserver>> observers_ ;
 
     T& owner() { return static_cast<T&>(*this); }
     
@@ -67,7 +67,7 @@ public:
         TObserver* tobs = dynamic_cast<TObserver*>(obs);
         if ( !tobs ) return ConnectionStatus::InvalidDerivation ;
         
-        bool res = observers_[ch].addObserver(tobs);
+        bool res = observers_[ch].add(tobs);
         if ( res ) return ConnectionStatus::Ok ;
         
         return ConnectionStatus::Ignore ;
@@ -79,7 +79,7 @@ public:
         TObserver* tobs = dynamic_cast<TObserver*>(obs);
         if ( !tobs ) return ConnectionStatus::InvalidDerivation ;
         
-        bool res = observers_[ch].removeObserver(tobs);
+        bool res = observers_[ch].remove(tobs);
         if ( res ) return ConnectionStatus::Ok ;
         
         return ConnectionStatus::Ignore ;

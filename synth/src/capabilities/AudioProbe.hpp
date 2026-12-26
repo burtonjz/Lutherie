@@ -23,7 +23,7 @@
 #include "capabilities/Capability.hpp"
 #include "interfaces/DataSink.hpp"
 #include "containers/CaptureBuffer.hpp"
-#include "containers/LockFreeRingBuffer.hpp"
+#include "containers/LockFreeRingBuffer.hpp" 
 
 class AudioProbe : 
     public Capability, 
@@ -58,5 +58,10 @@ private:
     void processLoop();
   
 };
+
+template<>                                  
+struct CapabilityTraits<Capability::AudioProbe>{  
+    using Type = AudioProbe ; 
+}; 
 
 #endif // AUDIO_PROBE_HPP_

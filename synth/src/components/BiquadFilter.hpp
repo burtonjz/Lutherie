@@ -60,7 +60,7 @@ public:
 
     // AUDIO PROCESSOR
     void onPrepare(AudioContext ctx) override ;
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept override ;
 
     // PARAMETER OBSERVER
     void onParameterChanged(ParameterType p, uint16_t slot = 0) override ;

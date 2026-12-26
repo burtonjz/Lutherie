@@ -106,7 +106,7 @@ struct adl_serializer<ParameterValue> {
         const auto& type = j.at("type");
         const auto& v = j.at("value");
 
-        if ( type == "bool" )        return v.get<bool>();
+        if      ( type == "bool" )   return v.get<bool>();
         else if ( type == "uint8" )  return static_cast<uint8_t>(v.get<int>());
         else if ( type == "int" )    return v.get<int>();
         else if ( type == "float" )  return v.get<float>();

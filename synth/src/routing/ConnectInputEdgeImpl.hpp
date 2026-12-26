@@ -67,7 +67,7 @@ public:
         if ( ch >= owner().numInputs() || otherChannel >= io->numOutputs() ){
             return ConnectionStatus::InvalidChannel ;
         }
-        edges_(ch).insert({io, otherChannel});
+        edges_[ch].insert({io, otherChannel});
         return ConnectionStatus::Ok ;
     }
 
@@ -78,7 +78,7 @@ public:
             return ConnectionStatus::InvalidChannel ;
         }
         
-        edges_(ch).erase({io, otherChannel});
+        edges_[ch].erase({io, otherChannel});
         return ConnectionStatus::Ok ;
     }
 };

@@ -57,7 +57,7 @@ private:
 
 class AudioProcessor {
 public:
-    virtual void processFrame(const AudioAccessor& accessor, size_t frame) noexcept = 0 ;
+    virtual void processFrame(AudioAccessor& accessor, size_t frame) noexcept = 0 ;
     virtual void onPrepare(AudioContext){}
     virtual void onTick(size_t /*nextFrame*/){}
     virtual ~AudioProcessor() = default ;

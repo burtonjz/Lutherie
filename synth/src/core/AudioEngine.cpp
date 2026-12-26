@@ -132,6 +132,10 @@ void AudioEngine::stop(){
     running_ = false ;
 }
 
+void AudioEngine::reset(){
+    chain_.reset();
+}
+
 bool AudioEngine::started() const {
     return running_ ;
 }
@@ -142,10 +146,10 @@ AudioDevice::Mode AudioEngine::fromInfo(const RtAudio::DeviceInfo& info) const {
     return AudioDevice::ADC ;
 }
 
-bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
+AudioDevice* AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
     if ( started() ){
         SPDLOG_ERROR("Cannot activate new device while engine is running.");
-        return false ;
+        return nullptr ;
     }
 
     if ( !available_.contains(id) ){
@@ -153,7 +157,7 @@ bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
             "Cannot activate device id {}. Device unknown or unavailable.",
             id
         );
-        return false ;
+        return nullptr ;
     }
 
     const auto& info = available_.at(id);
@@ -169,7 +173,7 @@ bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
                 "Primary output already set and device has no inputs.",
                 info.name
             );
-            return false ;
+            return nullptr ;
         case AudioDevice::ADAC:
             SPDLOG_INFO(
                 "Primary output already set. Device '{}' supports Duplex, "
@@ -192,7 +196,7 @@ bool AudioEngine::activateDevice(uint32_t id, bool /*preferred*/){
 
     // TODO: Support a list of preferred devices.
     notifyDeviceActivated(dev);
-    return true ;
+    return dev ;
 }
 
 bool AudioEngine::deactivateDevice(uint32_t id){
@@ -232,7 +236,7 @@ bool AudioEngine::deactivateDevice(uint32_t id){
     return true ;
 }
 
-auto AudioEngine::availableDevices(){
+DeviceView AudioEngine::availableDevices(){
     RtAudio itf ;
 
     available_.clear();

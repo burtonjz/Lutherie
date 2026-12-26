@@ -36,4 +36,9 @@ public:
     }
 };
 
+template<>                                  
+struct CapabilityTraits<Capability::Modulator>{  
+    using Type = Modulator ;
+};
+
 #endif // __MODULATOR_HPP_

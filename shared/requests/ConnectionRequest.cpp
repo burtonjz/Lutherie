@@ -30,7 +30,7 @@ ConnectionRequest::ConnectionRequest(
     remove_(remove)
 {
     if ( !valid() ){
-        throw std::runtime_error("Cannot create an invalid ConnectionRequest");
+        throw std::invalid_argument("Cannot create an invalid ConnectionRequest");
     }
 
     // depth should always be false unless it's a modulation inbound

@@ -24,7 +24,7 @@
 #include <vector>
 
 // forward declarations
-class BaseComponent ;
+class Parameters ;
 
 class MidiControlRouter {
 public:
@@ -35,34 +35,33 @@ public:
 
 private:
     struct Destination {
-        BaseComponent* component ;
-        ParameterType param ;
+        Parameters* params ;
+        ParameterType type ;
 
-        Destination(BaseComponent* m, ParameterType p){
-            component = m ;
-            param = p ;
+        Destination(Parameters* p, ParameterType typ){
+            params = p ;
+            type = typ ;
         }
 
         auto operator<=>(const Destination&) const = default ;
     };
+
     std::map<uint8_t, std::vector<Destination>> routes_ ;
     std::map<uint8_t, ControlType> controlTypes_ ;
 
     bool isLearning_ = false ;
     std::vector<std::pair<uint8_t, uint8_t>> learnEvents_ ;
 
-    MidiControlRouter();
-
 public:
-    static MidiControlRouter* instance();
+    MidiControlRouter();
     MidiControlRouter(const MidiControlRouter&) = delete ;
     MidiControlRouter& operator=(const MidiControlRouter&) = delete ;
     MidiControlRouter(MidiControlRouter&&) = delete ;
     MidiControlRouter& operator=(MidiControlRouter&&) = delete ;
 
-    uint8_t getControlForRoute(BaseComponent* component, ParameterType p) const ;
-    bool registerRoute(uint8_t ctrl, BaseComponent* component, ParameterType p);
-    void unregisterRoute(BaseComponent* component, ParameterType p);
+    uint8_t getControlForRoute(Parameters* params, ParameterType p) const ;
+    bool registerRoute(uint8_t ctrl, Parameters* params, ParameterType p);
+    void unregisterRoute(Parameters* params, ParameterType p);
     void setMidiControlType(uint8_t ctrl, ControlType typ);
 
     bool isLearning() const ;

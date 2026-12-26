@@ -24,7 +24,8 @@ enum class ParamStatus {
     NotModulatable,
     NoDepth,
     NullSource,
-    InvalidConfig
+    InvalidConfig,
+    InvalidSlot
 };
 
 #endif // PARAM_RESULT_HPP_

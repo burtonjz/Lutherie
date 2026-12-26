@@ -41,13 +41,6 @@ ParameterConfig::ParameterConfig(ParameterType p):
     )
 {}
 
-bool ParameterConfig::operator==(const ParameterConfig& other) const {
-    return typ_ == other.typ_ 
-        && default_ == other.default_
-        && limits_ == other.limits_
-        && supports_ == other.supports_ ;
-}
-
 ParameterType ParameterConfig::parameter() const {
     return typ_ ;
 }

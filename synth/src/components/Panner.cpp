@@ -35,7 +35,7 @@ Panner::Panner(int id):
 }
 
 
-void Panner::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void Panner::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     double input = accessor.input(0)[frame];
     double pan = pan_.modulatedValue();
     double v = pan / 2.0 + 0.5 ;

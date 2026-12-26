@@ -86,8 +86,7 @@ void DataApiClient::onReadyRead(){
             );
         }
 
-        SPDLOG_INFO("received data for componentId {} on channel {}. dataSize={} bytes ({})",
-            header.componentId, header.channel, dataSize, data.size());
+        SPDLOG_INFO("received data for node {}", header.toString());
 
         emit dataReceived(header, std::move(data));
     }

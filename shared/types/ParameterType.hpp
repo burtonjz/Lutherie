@@ -26,28 +26,31 @@ struct ParameterSupports {
     bool modulatable ;
     size_t maxSlots ;
 
-    bool operator==(const ParameterSupports& other) const {
-        return rangeUpdate == other.rangeUpdate
-            && modulatable == other.modulatable
-            && maxSlots == other.maxSlots ;
-    }
+    auto operator<=>(const ParameterSupports& other) const = default ;
 };
 
-inline void from_json(const json& j, ParameterSupports& supports);
-inline void to_json(json& j, const ParameterSupports& supports);
+namespace nlohmann {
+template <>
+struct adl_serializer<ParameterSupports> {
+    static ParameterSupports from_json(const json& j);
+    static void to_json(json& j, const ParameterSupports& supports);
+};
+} 
 
 struct ParameterLimits {
     ParameterValue minimum ;
     ParameterValue maximum ;
 
-    bool operator==(const ParameterLimits& other) const {
-        return minimum == other.minimum
-            && maximum == other.maximum ;
-    } 
+    auto operator<=>(const ParameterLimits& other) const = default ;
 };
 
-inline void from_json(const json& j, ParameterLimits& limits);
-inline void to_json(json& j, const ParameterLimits& limits);
+namespace nlohmann {
+template <>
+struct adl_serializer<ParameterLimits> {
+    static ParameterLimits from_json(const json& j);
+    static void to_json(json& j, const ParameterLimits& limits);
+};
+} 
 
 class ParameterType {
 public:
@@ -102,8 +105,20 @@ private:
 
 };
 
-inline void from_json(const json& j, ParameterType& t);
-inline void to_json(json& j, const ParameterType& t);
+namespace std {
+    template<>
+    struct hash<ParameterType>{
+        size_t operator()(const ParameterType& p) const noexcept ;
+    };
+}
+
+namespace nlohmann {
+template <>
+struct adl_serializer<ParameterType> {
+    static ParameterType from_json(const json& j);
+    static void to_json(json& j, const ParameterType& p);
+};
+} 
 
 template <ParameterType::Value Type>
 using ParameterValueType = typename ParameterTraits<Type>::ValueType ;

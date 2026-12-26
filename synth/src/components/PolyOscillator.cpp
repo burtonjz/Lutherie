@@ -124,7 +124,7 @@ void PolyOscillator::onKeyOff(const MidiNote& note){
     bank_->free(note.note());
 }
 
-void PolyOscillator::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void PolyOscillator::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     double v = 0.0 ;
     Waveform wf = Waveform::from_uint8(waveform_.value());
     for ( SlotIndex slot : bank_->active() ){

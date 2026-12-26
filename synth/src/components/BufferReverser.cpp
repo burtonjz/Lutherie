@@ -19,7 +19,6 @@
 #include "capabilities/BufferIO.hpp" // IWYU pragma: keep
 #include "interfaces/ComponentInfo.hpp"
 #include "status/BufferStatus.hpp"
-#include "types/NodeType.hpp"
 
 BufferReverser::BufferReverser(int id):
     ComponentNode(id),
@@ -31,13 +30,24 @@ BufferReverser::BufferReverser(int id):
 
 void BufferReverser::processBuffer(){
     auto input = bufferInputs(0);
-    size_t size = input.size();
+    size_t size = maxInputSize(0);
 
     auto output = bufferOutput(0);
     output.resize(size);
 
-    if ( size > 0 ){
-        output.assign(input.rbegin(), input.rend());
+    if ( size == 0 ){
+        setAllBufferStatus(BufferStatus::Ready);
+        return ;
+    } 
+
+    BufferWrite outBuf = output.write();
+    std::fill(outBuf.begin(), outBuf.end(), 0.0);
+    
+    for ( const auto& buf : input ){ 
+        size_t end = size - buf.size(); // 4, 2, 0
+        for ( size_t i = 0; i < buf.size(); ++i ){
+            outBuf[end - i] += buf[i];
+        }
     }
 
     setAllBufferStatus(BufferStatus::Ready);

@@ -22,6 +22,7 @@
 #include "capabilities/IO.hpp"
 #include "containers/Mask.hpp"
 #include "midi/MidiNote.hpp"
+#include "observe/MidiObserver.hpp"
 #include "routing/ConnectionHandlerImpl.hpp"
 #include "types/ConnectionType.hpp"
 #include "types/SocketType.hpp"
@@ -29,7 +30,6 @@
 // forward declarations
 class MidiIO ; 
 class MidiProcessor ;
-class MidiObserver ;
 
 template <> struct ConnectionTraits<MidiIO> {
     static constexpr bool inputEdge = false ;
@@ -86,6 +86,11 @@ private:
 
     friend MidiProcessor ; // just for view wrappers
     
+};
+
+template<>                                  
+struct CapabilityTraits<Capability::MidiIO>{  
+    using Type = MidiIO ;
 };
 
 #endif // MIDI_HANDLER_HPP_

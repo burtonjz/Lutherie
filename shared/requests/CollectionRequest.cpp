@@ -16,71 +16,74 @@
  */
 
 #include "requests/CollectionRequest.hpp"
+#include "meta/CollectionDescriptor.hpp"
+#include "requests/CollectionAction.hpp"
+#include "types/CollectionAction.hpp"
+#include <nlohmann/adl_serializer.hpp>
+#include <spdlog/spdlog.h>
+#include <stdexcept>
 
 
-const std::string CollectionRequest::actionToJson() const {
-    for ( const auto& [a, s] : actionMap ){
-        if ( action == a ) return s ;
-    }
-    throw std::runtime_error("Invalid action");
-}   
+CollectionRequest::CollectionRequest(
+    const CollectionDescriptor& cd, 
+    const NodeContext& ctx,
+    CollectionAction action
+):
+    descriptor_(cd),
+    ctx_(ctx),
+    action_(action),
+    data_(createCollectionData())
+{}
 
-CollectionAction CollectionRequest::actionFromJson(const std::string& str){
-    for ( const auto& [a, s] : actionMap ){
-        if ( str == s ) return a ;
-    }
-    throw std::runtime_error("Invalid action string");
+const CollectionDescriptor& CollectionRequest::descriptor() const {
+    return descriptor_ ;
 }
 
-bool CollectionRequest::valid(const CollectionDescriptor& d) const {
-    bool isValid = true ;
-    // make sure index is specified if expected
-    if ( 
-            action == CollectionAction::REMOVE || 
-            action == CollectionAction::GET ||
-            action == CollectionAction::SET
-    ){
-        isValid = isValid && index.has_value() ;
-    }
-
-    // now, depending on what collection structure is used,
-    // check the value for validity
-    if ( 
-        action == CollectionAction::ADD ||
-        action == CollectionAction::SET ||
-        action == CollectionAction::ADD_ALL
-    ){
-        switch(d.structure()){
-        case CollectionStructure::INDEPENDENT:
-            isValid = isValid && value.has_value() &&
-                value->is_number() ;
-            break ;
-        case CollectionStructure::GROUPED:    
-            isValid = isValid && value.has_value() &&
-                value->is_array() && 
-                value->size() == d.groupSize() ;
-            break ;
-        case CollectionStructure::SYNCHRONIZED:
-            isValid = isValid && value.has_value() &&
-                value->is_object() &&
-                validateSyncParams(d, *value);
-            break ;
-        }
-    }
-
-    return isValid ;
+const NodeContext& CollectionRequest::node() const {
+    return ctx_ ;
 }
 
-bool CollectionRequest::validateSyncParams(const CollectionDescriptor& d, const json& value) const {
-    for ( auto p : d.parameters() ){
-        std::string s = p.toString();
-        if ( !value.contains(s) ) return false ;
-        if ( !value[s].is_number() ) return false ;
+CollectionAction CollectionRequest::action() const {
+    return action_ ;
+}
+
+
+
+std::unique_ptr<CollectionData> CollectionRequest::createCollectionData(){
+    switch(action_){
+        #define X(ACTION, ...) \
+            case CollectionActionId::ACTION: \
+                return createCollectionDataInner<CollectionActionId::ACTION>(); 
+            COLLECTION_ACTION_LIST(X)
+        #undef X 
     }
-    return true ;
 }
 
 std::string CollectionRequest::toString() const {
     json j = *this ;
     return j ;
+}
+
+void nlohmann::adl_serializer<CollectionRequest<CollectionActionId A, CollectionStructureId S>::to_json(json& j, const CollectionRequest& req){
+    j["descriptor"] = req.descriptor();
+    j["node"] = req.node() ;
+    j["action"] = req.actionToJson();
+    if ( req.value().has_value() ) j["value"] = *req.value() ;
+    if ( req.index().has_value() ) j["index"] = *req.index() ;
+}
+
+CollectionRequest nlohmann::adl_serializer<CollectionRequest>::from_json(const json& j){
+    CollectionDescriptor desc = j["descriptor"];
+    NodeContext ctx = j["node"];
+    CollectionAction action = j["action"];
+    
+    std::optional<CollectionValue> value = j.contains("value")
+        ? std::optional<CollectionValue>{j["index"].get<CollectionValue>()}
+        : std::nullopt ;
+
+    std::optional<size_t> idx = j.contains("index")
+        ? std::optional<size_t>{j["value"].get<size_t>()}
+        : std::nullopt ;
+
+    return CollectionRequest(desc, ctx, action, value, idx);
 }

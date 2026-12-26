@@ -23,6 +23,7 @@
 #include "containers/Mask.hpp"
 #include "interfaces/SlotManager.hpp"
 #include "meta/CollectionDescriptor.hpp"
+#include "requests/CollectionRequest.hpp"
 #include "routing/ConnectionHandlerImpl.hpp"
 #include "types/ConnectionType.hpp"
 #include "types/ParameterType.hpp"
@@ -38,7 +39,6 @@ struct ParameterObserver ;
 class OrderedSlotBank ;
 class PooledSlotBank ;
 class SlotBank ;
-
 
 template <> struct ConnectionTraits<Parameters> {
     static constexpr bool inputEdge = false ;
@@ -87,16 +87,20 @@ private:
 
 public:
     Parameters(Node& parent, ParameterObserver* obs = nullptr);
-    ~Parameters() = default ;
+    ~Parameters();
 
     Parameters(const Parameters&) = delete ;
     Parameters& operator=(const Parameters&) = delete ;
 
+    // specify which parameters the observer is interested in
+    void observe(ParameterType p);
+
     // ==== PARAMETER CREATION ====
-    
+
+    // freeze after all parameters have been initialized
     void freezeParameterCreation(); 
 
-    // single column with pool
+    // Create a single-column pooled parameter 
     PooledSlotBank& addPooledParameter(
         ParameterConfig cfg,
         SlotManager& manager,
@@ -104,13 +108,15 @@ public:
         const ModulationSource* modulator = nullptr,
         ModulationData modData = {}
     );
+
+    // Create a single-column pooled parameter 
     PooledSlotBank& addPooledParameter(
         ParameterType typ,
         SlotManager& manager,
         size_t capacity
     );
 
-    // single slot parameter
+    // create a single instance of a parameter
     void addUnitParameter(
         ParameterConfig cfg, 
         const ModulationSource* modulator = nullptr,
@@ -118,29 +124,36 @@ public:
     );
     void addUnitParameter(ParameterType p);
      
-    // multi-column parameter pool
+    // create a group of parameters that share parallel instance pools
     PooledSlotBank& addPooledGroup(
         std::set<ParameterConfig> configs,
         PooledBankConfig bankCfg
     );
+
+    // create a group of parameters that share parallel instance pools
     PooledSlotBank& addPooledGroup(
         std::initializer_list<ParameterType> params,
         PooledBankConfig bankCfg
     );
 
-    // parameter collection
+    // create a parameter collection
     void addCollection(
         CollectionDescriptor descriptor,
         std::vector<ParameterConfig> configs,
         OrderedBankConfig bankCfg
     );
+
+    // create a parameter collection
     void addCollection(
         CollectionDescriptor descriptor
     );
 
     // ==== PARAMETER VIEW ====
+
+    // bind a parameter accessor to a parameter's definition
     void bindParameter(ParameterAccessor& accessor, ParameterType p) const ;
     
+    // bind a slot accessor to the slot index for a particular parameter
     template <ParameterType::Value typ>
     void bindSlot(SlotAccessor<typ>& accessor, size_t idx) const {
         auto def = definition(typ);
@@ -161,7 +174,7 @@ public:
         acc.bindSlot(accessor, idx);
     }
 
-    // ==== PARAMETER DEFINITION ====
+    // ==== PARAMETER UPDATES ====
     std::vector<CollectionDescriptor> collectionDescriptors() const ;
     
     std::optional<ParameterSupports> supports(ParameterType p) const ;
@@ -171,23 +184,44 @@ public:
     ParamStatus setLimits(ParameterType p, ParameterLimits limits);
 
     std::optional<ParameterValue> defaultValue(ParameterType p) const ;
-    ParamStatus setDefault(ParameterType p, ParameterValue v);
+    ParamStatus setDefaultValue(ParameterType p, ParameterValue v);
 
-    // TODO: HANDLE COLLECTION REQUEST CHANGES
+    std::optional<ParameterValue> currentValue(ParameterType p) const ;
+    ParamStatus setCurrentValue(ParameterType p, ParameterValue v);
+
+    ParamStatus setValuePercent(ParameterType p, float perc);
+    ParamStatus setValueIncrement(ParameterType p);
+    ParamStatus resetValue(ParameterType p);
     
-    void observe(ParameterType p);
+    // Collections
+    std::optional<size_t> addCollectionValue(CollectionDescriptor& cd, CollectionValue&& v);
+    ParamStatus addCollectionValues(CollectionDescriptor& cd, const CollectionRequest& request);
+
+    ParamStatus removeCollectionValue(CollectionDescriptor& cd, size_t idx);
+    
+    std::optional<CollectionValue> getCollectionValue(CollectionDescriptor& cd, size_t idx);
+    ParamStatus getCollectionValues(CollectionDescriptor& cd);
+    
+    ParamStatus setCollectionValue(CollectionDescriptor& cd, CollectionValue&& v, size_t idx);
+    ParamStatus resetCollection(CollectionDescriptor& cd);
+    
+    
 
     void modulate();
+    ModulationData withExpectedDefaults(const ModulationSource* m, ModulationData d);
+    ParameterDefinition* definition(ParameterType p) const ;
 
 private:
     bool parameterAvailable(uint8_t idx) const ;
-    ParameterDefinition* definition(ParameterType p) const ;
     std::span<ParameterDefinition* const> collection(const CollectionDescriptor& c) const ;
-
-    ModulationData withExpectedDefaults(const ModulationSource* m, ModulationData d);
 
     OrderedSlotBank& createOrderedBank(OrderedBankConfig cfg);
     PooledSlotBank& createPooledBank(PooledBankConfig cfg);
 }; 
+
+template<>                                  
+struct CapabilityTraits<Capability::Parameters>{  
+    using Type = Parameters ;
+};
 
 #endif // PARAMETER_CAPABILITIES_HPP_

@@ -18,16 +18,11 @@
 #ifndef __COLLECTION_DESCRIPTOR_HPP_
 #define __COLLECTION_DESCRIPTOR_HPP_
 
-#include "hashing/HashCombine.hpp"
+#include "types/CollectionAction.hpp"
+#include "types/CollectionStructure.hpp"
 #include "types/ParameterType.hpp"
 
 #include <vector>
-
-enum class CollectionStructure {
-    INDEPENDENT, // each element may be updated independently
-    GROUPED, // elements within collection are treated as groups of N
-    SYNCHRONIZED // multiple collections must have same length and parallel indices
-};
 
 class CollectionDescriptor {
 private:
@@ -59,10 +54,17 @@ public:
         size_t initialCount = 0
     );
 
+    bool operator==(const CollectionDescriptor& other) const ;
+    
     std::span<const ParameterType> parameters() const ;
     CollectionStructure structure() const ;
     size_t groupSize() const ;
     size_t initialCount() const ;
+
+    template<CollectionActionId A>
+    auto createRequest() const {
+
+    }
 
 private:
     bool isValid() const ;
@@ -72,21 +74,7 @@ private:
 namespace std {
     template<>
     struct hash<CollectionDescriptor>{
-        size_t operator()(const CollectionDescriptor& cd) const noexcept {
-            size_t seed = 0 ;
-
-            shared::hashCombine(seed, std::hash<int>{}(static_cast<int>(cd.structure())));
-            
-            for ( const auto& param : cd.parameters() ){
-                shared::hashCombine(seed, std::hash<uint8_t>{}(param.to_uint8()));
-            }
-
-            if ( cd.structure() == CollectionStructure::GROUPED ){
-                shared::hashCombine(seed, std::hash<size_t>{}(cd.groupSize()));
-            }
-
-            return seed ;
-        }
+        size_t operator()(const CollectionDescriptor& cd) const noexcept ;
     };
 }
 

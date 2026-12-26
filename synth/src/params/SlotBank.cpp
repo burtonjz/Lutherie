@@ -73,6 +73,15 @@ void SlotBank::removeObserver(SlotBankObserver* obs){
     );
 }
 
+ParameterSlotBase* SlotBank::slot(ParameterDefinition* def, size_t idx){
+    for ( size_t i = 0; i < defs_.size(); ++i ){
+        if ( defs_[i] == def ){
+            if ( idx < columns_[i].size() ) return columns_[i][idx].get();
+        }
+    }
+    return nullptr ;
+}
+
 void SlotBank::initSlot(size_t idx){
     for ( auto& col : columns_ ){
         col[idx]->resetValue();
@@ -88,7 +97,7 @@ void SlotBank::copySlot(size_t dst, size_t src){
 
 void SlotBank::notify(SlotOp op, size_t slot) const {
     for ( auto* obs : observers_ ){
-        obs->slotsChanged(*this, op, slot);
+        obs->onSlotsChanged(*this, op, slot);
     }
 }
 

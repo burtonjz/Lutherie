@@ -50,9 +50,11 @@ void MidiIO::setActive(uint8_t note, size_t ch){
     case NoteStatus::RELEASED:
     case NoteStatus::REPRESSED:
         active_[ch].set(note);
+        break ;
     case NoteStatus::OFF:
     case NoteStatus::KILLING:
         active_[ch].set(note, false);
+        break ;
     }
 }
 

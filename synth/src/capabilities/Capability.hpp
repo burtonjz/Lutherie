@@ -85,7 +85,7 @@ public:
     static constexpr void forEach(Flags flags, F&& func) {
         #define X(flag, idx) \
             if ( (static_cast<uint32_t>(flags) & (1u << idx) ) != 0){ \
-                if ( !func(Capability::flag, idx) ) return ; \
+                if ( !func(Capability::flag) ) return ; \
             }
         CAPABILITY_LIST(X)
         #undef X
@@ -121,15 +121,5 @@ constexpr Capability::Flags& operator&=(Capability::Flags& a, Capability::Flags 
 
 template<Capability::Flags>
 struct CapabilityTraits ;
-
-// generate CapabilityTraits via x-macro
-#define X(flag, idx)                            \
-    class flag ;                                \
-    template<>                                  \
-    struct CapabilityTraits<Capability::flag>{  \
-        using Type = flag ;                     \
-    };                                          
-    CAPABILITY_LIST(X)
-#undef X 
 
 #endif // CAPABILITY_HPP_

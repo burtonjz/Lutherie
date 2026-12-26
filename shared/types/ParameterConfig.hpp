@@ -35,7 +35,7 @@ public:
         ParameterLimits limits, ParameterSupports supports
     );
 
-    bool operator==(const ParameterConfig& other) const ;
+    auto operator<=>(const ParameterConfig& other) const = default ;
 
     ParameterConfig(ParameterType p);
 

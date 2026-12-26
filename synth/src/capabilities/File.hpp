@@ -20,6 +20,7 @@
 
 #include "observe/FileObserver.hpp"
 #include "capabilities/Capability.hpp"
+#include "status/FileStatus.hpp"
 
 #include <filesystem>
 #include <nlohmann/json.hpp>
@@ -29,7 +30,7 @@ using json = nlohmann::json ;
 class File : public Capability {
 protected:
     std::filesystem::path path_ ;
-    FileObserver* listener_ ;
+    FileObserver* observer_ ;
     
 public:
     File(Node& node, FileObserver* listener = nullptr);
@@ -40,5 +41,11 @@ public:
     void toJson(json& out) const ;
     FileStatus fromJson(const json& j);
 };
+
+template<>                                  
+struct CapabilityTraits<Capability::File>{  
+    using Type = File ;
+};
+
 
 #endif // FILE_COMPONENT_HPP_

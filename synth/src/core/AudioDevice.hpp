@@ -111,7 +111,7 @@ public:
 
     // AudioProcessor
     // this is a no-op. Inputs are handled by flushOutputBlock. Outputs go straight into callback buffer
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept ;
     
 private:
     friend AudioEngine ;
@@ -130,5 +130,12 @@ private:
     void setDefaultInputParams();
     void setDefaultOutputParams();
 };
+
+namespace nlohmann {
+template <>
+struct adl_serializer<AudioDevice> {
+    static void to_json(json& j, const AudioDevice& dev);
+};
+} 
 
 #endif // AUDIO_DEVICE_HPP_

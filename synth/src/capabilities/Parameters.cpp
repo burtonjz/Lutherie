@@ -19,6 +19,7 @@
 #include "meta/CollectionDescriptor.hpp"
 #include "params/ParameterDefinition.hpp"
 #include "params/SlotBank.hpp"
+#include "status/ParamStatus.hpp"
 #include <stdexcept>
 
 Parameters::Parameters(Node& parent, ParameterObserver* obs):
@@ -39,6 +40,9 @@ Parameters::Parameters(Node& parent, ParameterObserver* obs):
     unitBank_ = unit.get();
     banks_.emplace_back(std::move(unit));
 }
+
+// defined out of line for knowledge of slot bank
+Parameters::~Parameters() = default ;
 
 ParameterDefinition* Parameters::definition(ParameterType p) const {
     return definitions_[p.to_uint8()].get();
@@ -88,12 +92,80 @@ std::optional<ParameterValue> Parameters::defaultValue(ParameterType p) const {
     return std::nullopt ;
 }
 
-ParamStatus Parameters::setDefault(ParameterType p, ParameterValue v){
+ParamStatus Parameters::setDefaultValue(ParameterType p, ParameterValue v){
     uint8_t idx = p.to_uint8();
     if ( !active_.test(idx) ) return ParamStatus::NoSuchParameter ;
     return definitions_[idx]->setDefaultValue(std::move(v));
 }
 
+std::optional<ParameterValue> Parameters::currentValue(ParameterType p) const {
+    uint8_t idx = p.to_uint8();
+    if ( !active_.test(idx) ) return std::nullopt ;
+
+    ParameterDefinition* def = definition(p);
+    SlotBank* bank = p2b_[idx];
+
+    ParameterSlotBase* slot = bank->slot(def, 0);
+    if ( !slot ) return std::nullopt ;
+
+    return slot->varValue();
+}
+
+ParamStatus Parameters::setCurrentValue(ParameterType p, ParameterValue v){
+    uint8_t idx = p.to_uint8();
+    if ( !active_.test(idx) ) return ParamStatus::NoSuchParameter ;
+
+    ParameterDefinition* def = definition(p);
+    SlotBank* bank = p2b_[idx];
+
+    ParameterSlotBase* slot = bank->slot(def, 0);
+    if ( !slot ) return ParamStatus::InvalidSlot ;
+
+    slot->setValue(v);
+    return ParamStatus::Ok ;
+}
+
+ParamStatus Parameters::setValuePercent(ParameterType p, float perc){
+    uint8_t idx = p.to_uint8();
+    if ( !active_.test(idx) ) return ParamStatus::NoSuchParameter ;
+
+    ParameterDefinition* def = definition(p);
+    SlotBank* bank = p2b_[idx];
+
+    ParameterSlotBase* slot = bank->slot(def, 0);
+    if ( !slot ) return ParamStatus::InvalidSlot ;
+
+    slot->setValuePercent(perc);
+    return ParamStatus::Ok ;
+}
+
+ParamStatus Parameters::setValueIncrement(ParameterType p){
+    uint8_t idx = p.to_uint8();
+    if ( !active_.test(idx) ) return ParamStatus::NoSuchParameter ;
+
+    ParameterDefinition* def = definition(p);
+    SlotBank* bank = p2b_[idx];
+
+    ParameterSlotBase* slot = bank->slot(def, 0);
+    if ( !slot ) return ParamStatus::InvalidSlot ;
+
+    slot->setValueIncrement();
+    return ParamStatus::Ok ;
+}
+
+ParamStatus Parameters::resetValue(ParameterType p){
+    uint8_t idx = p.to_uint8();
+    if ( !active_.test(idx) ) return ParamStatus::NoSuchParameter ;
+
+    ParameterDefinition* def = definition(p);
+    SlotBank* bank = p2b_[idx];
+
+    ParameterSlotBase* slot = bank->slot(def, 0);
+    if ( !slot ) return ParamStatus::InvalidSlot ;
+
+    slot->resetValue();
+    return ParamStatus::Ok ;
+}
 
 std::span<ParameterDefinition* const> Parameters::collection(const CollectionDescriptor& c) const {
     return collections_.at(c);

@@ -54,7 +54,7 @@ public:
     void onBufferUpdated() override ;
 
     // AUDIO PROCESSOR
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept override ;
 
     // MIDI OBSERVER
     void onKeyPressed(const MidiNote& note) override ;

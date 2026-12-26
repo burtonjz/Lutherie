@@ -31,22 +31,21 @@ public:
         auto it = std::find(observers_.begin(), observers_.end(), obs);
         if ( it != observers_.end() ) return false ;
         observers_.push_back(obs);
+        return true ;
     }
 
-    bool remove(TObserver* obs) {
+    bool remove(TObserver* obs){
         auto it = std::find(observers_.begin(), observers_.end(), obs);
 
         if ( it == observers_.end() ) return false ;
 
         observers_.erase(it);
-        return true;
+        return true ;
     }
 
     template<typename F>
     void forEach(F&& func) {
-        for (auto* obs : observers_){
-            func(obs);
-        }
+        for ( TObserver* obs : observers_ ) func(obs);
     }
 };
 

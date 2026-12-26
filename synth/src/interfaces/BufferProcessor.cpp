@@ -31,6 +31,14 @@ std::span<const BufferRead> BufferProcessor::bufferInputs(size_t channel) const 
     return io_->inputView(channel);
 }
 
+size_t BufferProcessor::maxInputSize(size_t channel) const {
+    size_t max = 0 ;
+    for ( auto buf : bufferInputs(channel) ){
+        max = std::max(max, buf.size());
+    }
+    return max ;
+}
+
 BufferResize BufferProcessor::bufferOutput(size_t channel) const {
     return io_->outputResize(channel);
 }

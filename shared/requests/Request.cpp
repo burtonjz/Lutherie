@@ -15,27 +15,13 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef NODE_CONTEXT_HPP_
-#define NODE_CONTEXT_HPP_
+#include "requests/Request.hpp"
+#include <spdlog/spdlog.h>
 
-#include "hashing/HashCombine.hpp"
-#include "types/NodeType.hpp"
-
-struct NodeContext {
-    NodeType type ;
-    int id ;
-};
-
-namespace std {
-    template<>
-    struct hash<NodeContext>{
-        size_t operator()(const NodeContext& ctx) const noexcept {
-            size_t seed = 0 ;
-            shared::hashCombine(seed, std::hash<uint8_t>{}(ctx.type.to_uint8()));
-            shared::hashCombine(seed, std::hash<int>{}(ctx.id));
-            return seed ;
-        }
-    };
+void Request::setStatus(RequestStatus s){
+    if ( validateStatus(s) ){
+        SPDLOG_ERROR("cannot set status to {}", s.toString());
+        return ;
+    }
+    status_ = s ;
 }
-
-#endif // NODE_CONTEXT_HPP_

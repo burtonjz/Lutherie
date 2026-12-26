@@ -59,7 +59,7 @@ void Oscillator::onPrepare(AudioContext ctx){
     params->setLimits(ParameterType::FREQUENCY, {0.0, sampleRate_ * 0.495} );
 }
 
-void Oscillator::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void Oscillator::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     Waveform wf = Waveform::from_uint8(waveform_.value());
     double sample ;
     

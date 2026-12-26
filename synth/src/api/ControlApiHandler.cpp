@@ -16,28 +16,27 @@
  */
 
 #include "api/ControlApiHandler.hpp"
-#include "api/DataApiHandler.hpp"
-#include "core/BaseComponent.hpp"
-#include "core/FileComponent.hpp"
-#include "core/Engine.hpp"
+
+#include "capabilities/Parameters.hpp"
 #include "config/Config.hpp"
-#include "configs/ComponentConfig.hpp"
-#include "meta/CollectionDescriptor.hpp"
+
+#include "core/Engine.hpp"
+#include "core/AudioEngine.hpp"
+#include "core/MidiEngine.hpp"
+#include "core/NodeManager.hpp"
+#include "core/ConnectionManager.hpp"
+
 #include "meta/ComponentRegistry.hpp"
+
 #include "requests/CollectionRequest.hpp"
-#include "types/ParameterType.hpp"
-#include "types/SocketType.hpp"
-#include "midi/MidiControlRouter.hpp"
-#include "signal/SignalController.hpp"
+#include "requests/ConnectionRequest.hpp"
+
+#include "status/ConnectionStatus.hpp"
+#include "status/ParamStatus.hpp"
 
 #include <netinet/in.h>
-#include <string>
-#include <sys/socket.h>
-#include <fcntl.h>
-#include <thread>
-#include <optional>
-#include <unordered_map>
 #include <spdlog/spdlog.h>
+#include <sys/socket.h>
 
 ControlApiHandler* ControlApiHandler::instance(){
     static ControlApiHandler* s_instance = nullptr ;
@@ -49,47 +48,47 @@ ControlApiHandler* ControlApiHandler::instance(){
 
 ControlApiHandler::ControlApiHandler(){
     // register api handler functions
-    handlers_["get_audio_devices"] = [this](const json& request){ return getAudioDevices(request); };
-    handlers_["set_audio_device"] = [this](const json& request){ return setAudioDevice(request); };
-    handlers_["get_audio_configuration"] = [this](const json& request){ return getAudioConfig(request); };
-    handlers_["get_midi_devices"] = [this](const json& request){ return getMidiDevices(request); };
-    handlers_["set_midi_device"] = [this](const json& request){ return setMidiDevice(request); };
-    handlers_["set_state"] = [this](const json& request){ return setState(request); };
-    handlers_["get_configuration"] = [this](const json& request){ return getConfiguration(request); };
-    handlers_["load_patch"] = [this](const json& request){ return loadPatch(request); };
-    handlers_["add_component"] = [this](const json& request){ return addComponent(request); };
-    handlers_["remove_component"] = [this](const json& request){ return removeComponent(request); };
-    handlers_["create_connection"] = [this](const json& request){ return parseConnectionRequest(request); };
-    handlers_["remove_connection"] = [this](const json& request){ return parseConnectionRequest(request); };
-    handlers_["create_depth_connection"] = [this](const json& request){ return parseConnectionRequest(request); };
-    handlers_["remove_depth_connection"] = [this](const json& request){ return parseConnectionRequest(request); };
-    handlers_["sync_component"] = [this](const json& request){ return syncComponent(request); };
-    handlers_["get_parameter"] = [this](const json& request){ return getParameter(request); };
-    handlers_["set_parameter"] = [this](const json& request){ return setParameter(request); };
-    handlers_["get_parameter_default"] = [this](const json& request){ return getParameterDefault(request); };
-    handlers_["set_parameter_default"] = [this](const json& request){ return setParameterDefault(request); };
-    handlers_["get_parameter_range"] = [this](const json& request){ return getParameterValueRange(request); };
-    handlers_["set_parameter_range"] = [this](const json& request){ return setParameterValueRange(request); };
-    handlers_["reset_parameter"] = [this](const json& request){ return resetParameter(request); };
-    handlers_["add_collection_value"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["remove_collection_value"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["get_collection_value"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["get_collection_values"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["set_collection_value"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["reset_collection"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["get_collection_range"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["set_collection_range"] = [this](const json& request){ return parseCollectionRequest(request); };
-    handlers_["get_modulation_strategy"] = [this](const json& request){ return getModulationStrategy(request); };
-    handlers_["set_modulation_strategy"] = [this](const json& request){ return setModulationStrategy(request); };
-    handlers_["get_modulation_depth"] = [this](const json& request){ return getModulationDepth(request); };
-    handlers_["set_modulation_depth"] = [this](const json& request){ return setModulationDepth(request); };
-    handlers_["get_file_path"] = [this](const json& request){ return getFilePath(request); };
-    handlers_["set_file_path"] = [this](const json& request){ return setFilePath(request); };
-    handlers_["save_buffer"] = [this](const json& request){ return saveBuffer(request); };
-    handlers_["get_buffer_data"] = [this](const json& request){ return getBufferData(request); };
-    handlers_["midi_learn"] = [this](const json& request){ return midiLearn(request); };
-    handlers_["get_midi_control"] = [this](const json& request){ return getMidiControl(request); };
-    handlers_["set_midi_control"] = [this](const json& request){ return setMidiControl(request); };
+    registerHandler("get_audio_devices",       &ControlApiHandler::getAudioDevices);
+    registerHandler("activate_audio_device",   &ControlApiHandler::activateAudioDevice);
+    registerHandler("get_audio_device",        &ControlApiHandler::getAudioDevice);
+    registerHandler("get_midi_devices",        &ControlApiHandler::getMidiDevices);
+    registerHandler("set_midi_device",         &ControlApiHandler::setMidiDevice);
+    registerHandler("set_state",               &ControlApiHandler::setState);
+    registerHandler("get_configuration",       &ControlApiHandler::getConfiguration);
+    registerHandler("load_patch",              &ControlApiHandler::loadPatch);
+    registerHandler("add_component",           &ControlApiHandler::addComponent);
+    registerHandler("remove_component",        &ControlApiHandler::removeComponent);
+    registerHandler("create_connection",       &ControlApiHandler::handleConnectionRequest);
+    registerHandler("remove_connection",       &ControlApiHandler::handleConnectionRequest);
+    registerHandler("create_depth_connection", &ControlApiHandler::handleConnectionRequest);
+    registerHandler("remove_depth_connection", &ControlApiHandler::handleConnectionRequest);
+    registerHandler("sync_component",          &ControlApiHandler::syncComponent);
+    registerHandler("get_parameter",           &ControlApiHandler::getParameter);
+    registerHandler("set_parameter",           &ControlApiHandler::setParameter);
+    registerHandler("get_parameter_default",   &ControlApiHandler::getParameterDefault);
+    registerHandler("set_parameter_default",   &ControlApiHandler::setParameterDefault);
+    registerHandler("get_parameter_range",     &ControlApiHandler::getParameterLimits);
+    registerHandler("set_parameter_range",     &ControlApiHandler::setParameterLimits);
+    registerHandler("reset_parameter",         &ControlApiHandler::resetParameter);
+    registerHandler("add_collection_value",    &ControlApiHandler::parseCollectionRequest);
+    registerHandler("remove_collection_value", &ControlApiHandler::parseCollectionRequest);
+    registerHandler("get_collection_value",    &ControlApiHandler::parseCollectionRequest);
+    registerHandler("get_collection_values",   &ControlApiHandler::parseCollectionRequest);
+    registerHandler("set_collection_value",    &ControlApiHandler::parseCollectionRequest);
+    registerHandler("reset_collection",        &ControlApiHandler::parseCollectionRequest);
+    registerHandler("get_collection_range",    &ControlApiHandler::parseCollectionRequest);
+    registerHandler("set_collection_range",    &ControlApiHandler::parseCollectionRequest);
+    registerHandler("get_modulation_strategy", &ControlApiHandler::getModulationStrategy);
+    registerHandler("set_modulation_strategy", &ControlApiHandler::setModulationStrategy);
+    registerHandler("get_modulation_depth",    &ControlApiHandler::getModulationDepth);
+    registerHandler("set_modulation_depth",    &ControlApiHandler::setModulationDepth);
+    registerHandler("get_file_path",           &ControlApiHandler::getFilePath);
+    registerHandler("set_file_path",           &ControlApiHandler::setFilePath);
+    registerHandler("save_buffer",             &ControlApiHandler::saveBuffer);
+    registerHandler("get_buffer_data",         &ControlApiHandler::getBufferData);
+    registerHandler("midi_learn",              &ControlApiHandler::midiLearn);
+    registerHandler("get_midi_control",        &ControlApiHandler::getMidiControl);
+    registerHandler("set_midi_control",        &ControlApiHandler::setMidiControl);
 }
 
 void ControlApiHandler::start(){
@@ -97,12 +96,12 @@ void ControlApiHandler::start(){
 
     // Create socket
     int serverSock = socket(AF_INET, SOCK_STREAM, 0);
-    if (serverSock == -1){
+    if ( serverSock == -1 ){
         SPDLOG_WARN("Socket creation failed");
         exit(1);
     }
     int opt = 1 ;
-    if (setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0){
+    if ( setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0 ){
         SPDLOG_WARN("setsockopt(SO_REUSEADDR) failed");
         exit(1);
     }
@@ -110,13 +109,13 @@ void ControlApiHandler::start(){
     // set socket as nonblocking
     fcntl(serverSock, F_SETFL, O_NONBLOCK);
 
-    sockaddr_in serverAddr;
-    serverAddr.sin_family = AF_INET;
-    serverAddr.sin_addr.s_addr = INADDR_ANY;
+    sockaddr_in serverAddr ;
+    serverAddr.sin_family = AF_INET ;
+    serverAddr.sin_addr.s_addr = INADDR_ANY ;
     serverAddr.sin_port = htons(serverPort);
 
     // Bind socket to address
-    if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0){
+    if ( bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0 ){
         SPDLOG_WARN("Bind failed");
         exit(1);
     }
@@ -124,15 +123,15 @@ void ControlApiHandler::start(){
     // Listen for incoming connections
     if (listen(serverSock, 3) < 0){
         SPDLOG_WARN("Listen failed");
-        return;
+        return ;
     }
 
     SPDLOG_INFO("Control API running on port {}... ",serverPort);
 
     // Accept incoming client connections in a loop
-    while (!Engine::stop_flag){
+    while ( !Engine::stop_flag ){
         int sock = accept(serverSock, nullptr, nullptr);
-        if (sock >= 0){
+        if ( sock >= 0 ){
             // set client socket to non-blocking
             int flags = fcntl(sock, F_GETFL, 0);
             if ( flags == -1 ){
@@ -165,15 +164,15 @@ void ControlApiHandler::onClientConnection(int sock){
     std::string partialData ;
     clientSockets_.insert(sock);
 
-    while (!Engine::stop_flag){
-        ssize_t bytesReceived = recv(sock, buffer, sizeof(buffer) - 1, 0) ;
-        if (bytesReceived > 0 ){
+    while ( !Engine::stop_flag ){
+        ssize_t bytesReceived = recv(sock, buffer, sizeof(buffer) - 1, 0);
+        if ( bytesReceived > 0 ){
             buffer[bytesReceived] = '\0' ; // null-terminate the buffer so it can be read into a string
             partialData += buffer ; // read buffered text into data string
 
             // loop until we find a newline character
             size_t pos ;
-            while ((pos = partialData.find('\n')) != std::string::npos ){
+            while ( (pos = partialData.find('\n')) != std::string::npos ){
                 // copy a complete message to our string to parse, then erase that portion from our data string.
                 std::string jsonStr = partialData.substr(0,pos); 
                 partialData.erase(0, pos + 1); 
@@ -181,10 +180,10 @@ void ControlApiHandler::onClientConnection(int sock){
                 // handle the parsed json string
                 handleClientMessage(jsonStr);
             }
-        } else if (bytesReceived == 0){
+        } else if ( bytesReceived == 0 ){
             break ;
         } else {
-            if (errno == EAGAIN || errno == EWOULDBLOCK ){
+            if ( errno == EAGAIN || errno == EWOULDBLOCK ){
                 std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 continue ;
             } else {
@@ -219,7 +218,7 @@ json ControlApiHandler::sendApiResponse(json& response, const std::string& err){
 
 
 void ControlApiHandler::handleClientMessage(const std::string& jsonStr){
-    json request;
+    json request ;
     std::string action ;
 
     SPDLOG_INFO("received request: {}", jsonStr);
@@ -255,48 +254,44 @@ const std::unordered_set<int>& ControlApiHandler::getOpenClientSockets() const {
 
 json ControlApiHandler::getAudioDevices(const json& request){
     json response = request ;
-    for ( const auto& dev : Engine::instance()->getAvailableAudioDevices() ){
-        json j = {
-            {"id", dev.ID},
-            {"name", dev.name}
-        };
-        response["data"].push_back(j);
-    }
+    response["data"] = MidiEngine::instance()->availableDevices();
+
     return response ;
 }
 
 json ControlApiHandler::getMidiDevices(const json& request){
     json response = request ;
-    for ( const auto& [id, name] : Engine::instance()->getAvailableMidiDevices() ){
-        json j = {
-            {"id", id},
-            {"name", name}
-        };
-        response["data"].push_back(j);
-    }
+    response["data"] = MidiEngine::instance()->availableDevices();
     return response ;
 }
 
-json ControlApiHandler::setAudioDevice(const json& request){
+json ControlApiHandler::activateAudioDevice(const json& request){
     json response = request ;
     
     int deviceId = response.at("device_id");
     bool preferred = response.at("preferred");
     
-    if ( Engine::instance()->setAudioDeviceId(deviceId, preferred) ){
-        response["output_channels"] = SignalController::instance()->getNumChannels();
-        return response ;
-    } else {
-        throw std::runtime_error("failed to set audio device");
-    }
+    AudioDevice* dev = AudioEngine::instance()->activateDevice(deviceId, preferred);
+    if ( !dev ) throw std::invalid_argument("failed to set audio device");
+        
+    response["data"] = *dev ;
 }
 
-json ControlApiHandler::getAudioConfig(const json& request){
+json ControlApiHandler::getAudioDevice(const json& request){
     json response = request ;
 
-    response["device_id"] = Engine::instance()->getAudioDeviceId();
-    response["output_channels"] = SignalController::instance()->getNumChannels();
+    NodeContext ctx ;
+    try {
+        ctx = response["node"];
+    } catch(std::exception& e){
+        throw std::invalid_argument("Cannot get audio device: did not provide node context.");
+    }
 
+    AudioDevice* dev = NodeManager::instance()->asType<AudioDevice>(ctx);
+    if ( !dev ) throw std::invalid_argument("Cannot get audio device: node did not map to valid device.");
+
+    response["data"] = *dev ;
+    
     return response ;
 }
 
@@ -306,7 +301,7 @@ json ControlApiHandler::setMidiDevice(const json& request){
     int deviceId = response.at("device_id");
     bool preferred = response.at("preferred");
 
-    if ( Engine::instance()->setMidiDeviceId(deviceId, preferred) ){
+    if ( MidiEngine::instance()->selectDevice(deviceId, preferred) ){
         return response ;
     } else {
         throw std::runtime_error("failed to set MIDI device");
@@ -329,7 +324,7 @@ json ControlApiHandler::setState(const json& request){
         return response ;
     }
 
-    throw std::runtime_error("Unrecognized engine state requested: " + state);
+    throw std::invalid_argument("Unrecognized engine state requested: " + state);
 }
 
 json ControlApiHandler::getConfiguration(const json& request){
@@ -346,7 +341,7 @@ json ControlApiHandler::loadPatch(const json& request){
         !response.contains("components") ||
         !response.at("components").is_array() 
     ){
-        throw std::runtime_error("components array not properly defined");
+        throw std::invalid_argument("components array not properly defined");
     }
 
     IdMap idMap ; // old id, new id
@@ -381,40 +376,19 @@ json ControlApiHandler::addComponent(const json& request){
     name = response.at("name");
     type = ComponentRegistry::getComponentDescriptor(name).type ;
 
-    int id = ComponentFactory::createFromJson(type, getDefaultConfig(type));
-    response["componentId"] = id ;
-
+    response["node"] = NodeManager::instance()->createComponent(type);
     return response ;
 }
 
 json ControlApiHandler::removeComponent(const json& request){
     json response = request ;
-    int id = request.at("componentId");
-
-    id = response.at("componentId");
+    NodeContext ctx = response["node"];
     
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error("component not found.");
+    if ( NodeManager::instance()->removeComponent(ctx) ){
+        return response ;
     }
-
-    // query each subsystem and remove connections, if exist
-    bool allRemoved = true ;
-    auto connections = Engine::instance()->getComponentConnections(id);
-    for ( auto c : connections ){
-        c.setRemove(true);
-        json j = c ;
-        auto cresponse = parseConnectionRequest(j);
-        sendApiResponse(cresponse);
-        allRemoved = allRemoved && cresponse.contains("status") && cresponse.at("status") == "success" ;
-    }
-
-    if ( !allRemoved ){
-        throw std::runtime_error("at least one component connection could not be removed.");
-    }
-
-    NodeManager::instance()->remove(id);
-    return response ;    
+    
+    throw std::runtime_error("Could not remove component.");
 }
 
 json ControlApiHandler::syncComponent(const json& request){
@@ -424,243 +398,185 @@ json ControlApiHandler::syncComponent(const json& request){
     
     auto c = NodeManager::instance()->getRaw(componentId);
     if ( !c ){
-        throw std::runtime_error(fmt::format("could not find component with id {}", componentId));
+        throw std::invalid_argument(fmt::format("could not find component with id {}", componentId));
     }
 
     response["data"] = NodeManager::instance()->serializeComponent(c);
     return response ;
 }
 
-json ControlApiHandler::parseConnectionRequest(const json& request){
+json ControlApiHandler::handleConnectionRequest(const json& request){
     json response = request ;
     
     ConnectionRequest req = [&] {
         try {
             return response.get<ConnectionRequest>();
         } catch (const std::exception& e){
-            throw std::runtime_error(fmt::format(
+            throw std::invalid_argument(fmt::format(
                 "could not parse connection request: {}",
                 e.what()
             ));
         }
     }();
 
-    if ( !req.valid() ){
-        throw std::runtime_error("parsed connection request is invalid");
+    ConnectionStatus st = ConnectionManager::instance()->handleRequest(std::move(req));
+
+    if ( st == ConnectionStatus::Ok ) return response ;
+    if ( st == ConnectionStatus::Ignore ){
+        SPDLOG_WARN("Connection request appears to be valid, but was ignored by connection manager.");
+        return response ;
     }
 
-    if ( routeConnectionRequest(req)){
-        return response ;
-    } else {
-        throw std::runtime_error("failed to handle requested connection event");
-    }
+    throw std::runtime_error(fmt::format(
+        "Connection request was not successfully processed. Error Code: {}",
+        st
+    ));
 }
 
 json ControlApiHandler::getParameter(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
+    
+    auto v = params->currentValue(p);
+    if ( !v ) throw std::runtime_error("could not retrieve parameter value.");
 
-    response["value"] = c->getParameters()->getValueDispatch(param);
+    response["value"] = v.value();
     return response ;
 }
 
 json ControlApiHandler::setParameter(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    bool setSuccess = c->getParameters()->setValueDispatch(param, response.at("value"));
-     // feed the value back to the client (due to limiting or other behaviors)
-    response["value"] = c->getParameters()->getValueDispatch(param);
-    if ( setSuccess ){
-        return response ;
-    } else {
-        throw std::runtime_error("could not set component parameter.");
-    }
+    ParamStatus st = params->setCurrentValue(p, response.at("value"));
+    if ( st == ParamStatus::Ok ) return response ;
+
+    throw std::runtime_error(fmt::format("Could not set parameter value: error code: {}.", st));
 }
 
 json ControlApiHandler::getParameterDefault(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
     
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    response["value"] = c->getParameters()->getDefaultDispatch(param);
+    auto v = params->defaultValue(p);
+    if ( !v ) throw std::runtime_error("could not retrieve parameter default.");
+
+    response["value"] = v.value();
     return response ;
 }
 
 json ControlApiHandler::setParameterDefault(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    if ( c->getParameters()->setDefaultDispatch(param, response["value"]) ){
-        return response ;
-    } else {
-        throw std::runtime_error("Could not set component parameter default value.");
-    }
+    ParamStatus st = params->setDefaultValue(p, response.at("value"));
+    if ( st == ParamStatus::Ok ) return response ;
+
+    throw std::runtime_error(fmt::format("Could not set parameter default: error code: {}.", st));
 }
 
-json ControlApiHandler::getParameterValueRange(const json& request){
+json ControlApiHandler::getParameterLimits(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    response["minimum"] = c->getParameters()->getMinDispatch(param);
-    response["maximum"] = c->getParameters()->getMaxDispatch(param);
+    auto lim = params->limits(p);
+    if ( !lim ) throw std::runtime_error("could not retrieve parameter limits.");
 
+    response["limits"] = lim.value() ;
     return response ;
 }
 
-json ControlApiHandler::setParameterValueRange(const json& request){
+json ControlApiHandler::setParameterLimits(const json& request){
     json response = request ;
-    int id = response.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
+    ParameterLimits lim = response.at("limits");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    if ( !c->getParameters()->setMinDispatch(param, response["minimum"]) ){
-        throw std::runtime_error("Could not set component parameter minimum value.");
-    }
+    ParamStatus st = params->setLimits(p, lim);
+    if ( st == ParamStatus::Ok ) return response ;
 
-    if ( !c->getParameters()->setMaxDispatch(param, response["maximum"]) ){
-        throw std::runtime_error("Could not set component parameter maximum value.");
-    }
-
-    return response ;
+    throw std::runtime_error(fmt::format("Could not set parameter limits: error code: {}.", st));
 }
 
 json ControlApiHandler::resetParameter(const json& request){
     json response = request ;
-    int id = request.at("componentId");
-    ParameterType param = stringToParameter(response.at("parameter"));
+    NodeContext ctx = response.at("node");
+    ParameterType p = response.at("parameter");
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(ctx);
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    c->getParameters()->getParameter(param)->resetValue();
-    return response ;
+    ParamStatus st = params->resetValue(p);
+    if ( st == ParamStatus::Ok ) return response ;
+
+    throw std::runtime_error(fmt::format("Could not reset parameter: error code: {}.", st));
 }
 
 json ControlApiHandler::parseCollectionRequest(const json& request){
     json response = request ;
-    int id = request.at("componentId");
+    CollectionRequest req = response ;
 
-    auto c = NodeManager::instance()->getRaw(id);
-    if ( !c ){
-        throw std::runtime_error(fmt::format(
-            "Component with id = {} not found for parameter request",
-            id
-        ));
-    }
+    auto* params = NodeManager::instance()->asCapability<Capability::Parameters>(req.node());
+    if ( !params ) throw std::invalid_argument("could not find parameters with specified node context");
 
-    const CollectionDescriptor& cd = getCollectionDescriptor(c->getType());
-    CollectionRequest req ;
-    try {
-        req = response ;
-    } catch (const std::exception& e){
-        throw std::runtime_error(fmt::format(
-            "could not parse collection request: {}",
-            e.what()
-        ));
-    }
-
-    if ( !cd.isValid() ){
-        throw std::runtime_error(fmt::format(
-            "collection descriptor for component type {} is malformed.",
-            ComponentRegistry::getComponentDescriptor(c->getType()).name
-        ));
-    }
-
-    if ( !req.valid(cd) ){
-        throw std::runtime_error(fmt::format(
-            "The received collection request for component {} is invalid for the specified collection structure",
-            ComponentRegistry::getComponentDescriptor(c->getType()).name
-        ));
-    }
-
-    switch(req.action){
-    case CollectionAction::ADD:       return addCollectionValue(c, cd, req);
-    case CollectionAction::REMOVE:    return removeCollectionValue(c, cd, req);
-    case CollectionAction::GET:       return getCollectionValue(c, cd, req);
-    case CollectionAction::GET_ALL:   return getCollectionValues(c, cd, req);
-    case CollectionAction::SET:       return setCollectionValue(c, cd, req);
-    case CollectionAction::ADD_ALL:   return addCollectionValues(c, cd, req);
-    case CollectionAction::RESET:     return resetCollection(c, cd, req);
+    const CollectionDescriptor& cd = req.descriptor();
+    
+    switch(req.action()){
+    case CollectionAction::ADD:       
+        size_t idx = params->addCollectionValue(cd, *req.value());
+    case CollectionAction::REMOVE:    
+        return params->removeCollectionValue(cd, *req.index());
+    case CollectionAction::GET:       return params->getCollectionValue(c, cd, req);
+    case CollectionAction::GET_ALL:   return params->getCollectionValues(c, cd, req);
+    case CollectionAction::SET:       return params->setCollectionValue(c, cd, req);
+    case CollectionAction::ADD_ALL:   return params->addCollectionValues(c, cd, req);
+    case CollectionAction::RESET:     return params->resetCollection(c, cd, req);
     default:                          
-        throw std::runtime_error("Unexpected Collection Action received");
+        throw std::invalid_argument("Unexpected Collection Action received");
     }
 }
 
-json ControlApiHandler::addCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request){
+json ControlApiHandler::addCollectionValue(Parameters* params, const CollectionDescriptor& cd, CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         json response = request ;
 
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             request.index = params->addCollectionValueDispatch(cd.params[0], request.value);
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 size_t idx = c->getParameters()->addCollectionValueDispatch(cd.params[0], (*request.value)[i]);
                 if ( i == 0 ) request.index = idx ;
             }
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 request.index = c->getParameters()->addCollectionValueDispatch(
                     cd.params[i], 
@@ -670,7 +586,7 @@ json ControlApiHandler::addCollectionValue(BaseComponent* c, const CollectionDes
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -682,28 +598,28 @@ json ControlApiHandler::addCollectionValue(BaseComponent* c, const CollectionDes
     return request ;
 }
 
-json ControlApiHandler::removeCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request){
+json ControlApiHandler::removeCollectionValue(Parameters* params, const CollectionDescriptor& cd, const CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             params->removeCollectionValueDispatch(cd.params[0], *request.index);
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 params->removeCollectionValueDispatch(cd.params[0], *request.index);
             }
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 params->removeCollectionValueDispatch(cd.params[i], *request.index);
                 params->getCollection(cd.params[i])->notifyListeners();
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -715,19 +631,19 @@ json ControlApiHandler::removeCollectionValue(BaseComponent* c, const Collection
     return request ;
 }
 
-json ControlApiHandler::getCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request){
+json ControlApiHandler::getCollectionValue(Parameters* params, const CollectionDescriptor& cd, CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             request.value = params->getCollectionValueDispatch(cd.params[0], *request.index);
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 (*request.value)[i] = params->getCollectionValueDispatch(cd.params[0], *request.index);
             }
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             request.value = json::object();
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 (*request.value)[GET_PARAMETER_TRAIT_MEMBER(cd.params[i], name)] = 
@@ -735,7 +651,7 @@ json ControlApiHandler::getCollectionValue(BaseComponent* c, const CollectionDes
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -747,15 +663,15 @@ json ControlApiHandler::getCollectionValue(BaseComponent* c, const CollectionDes
     return request ;
 }
 
-json ControlApiHandler::getCollectionValues(BaseComponent* c, const CollectionDescriptor& cd, CollectionRequest& request){
+json ControlApiHandler::getCollectionValues(Parameters* params, const CollectionDescriptor& cd, CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Independent:
+        case CollectionStructure::Grouped:
             request.value = params->getCollectionValuesDispatch(cd.params[0]);
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             request.value = json::object();
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 (*request.value)[GET_PARAMETER_TRAIT_MEMBER(cd.params[i], name)] = 
@@ -763,7 +679,7 @@ json ControlApiHandler::getCollectionValues(BaseComponent* c, const CollectionDe
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -776,21 +692,21 @@ json ControlApiHandler::getCollectionValues(BaseComponent* c, const CollectionDe
 }
 
 
-json ControlApiHandler::setCollectionValue(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request){
+json ControlApiHandler::setCollectionValue(Parameters* params, const CollectionDescriptor& cd, const CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             params->setCollectionValueDispatch(cd.params[0], *request.index, *request.value);
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 params->setCollectionValueDispatch(cd.params[0], *request.index + i, (*request.value)[i]);
             }
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 params->setCollectionValueDispatch(cd.params[i], *request.index, 
                     (*request.value)[GET_PARAMETER_TRAIT_MEMBER(cd.params[i], name)]);
@@ -798,7 +714,7 @@ json ControlApiHandler::setCollectionValue(BaseComponent* c, const CollectionDes
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -812,21 +728,21 @@ json ControlApiHandler::setCollectionValue(BaseComponent* c, const CollectionDes
 }
 
 
-json ControlApiHandler::addCollectionValues(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request){
+json ControlApiHandler::addCollectionValues(Parameters* params, const CollectionDescriptor& cd, const CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             params->addCollectionValuesDispatch(cd.params[0], *request.value);
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 params->addCollectionValuesDispatch(cd.params[0], (*request.value)[i]);
             }
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 params->addCollectionValuesDispatch(cd.params[i],
                     (*request.value)[GET_PARAMETER_TRAIT_MEMBER(cd.params[i], name)]);
@@ -834,7 +750,7 @@ json ControlApiHandler::addCollectionValues(BaseComponent* c, const CollectionDe
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -847,28 +763,28 @@ json ControlApiHandler::addCollectionValues(BaseComponent* c, const CollectionDe
     return response ;
 }
 
-json ControlApiHandler::resetCollection(BaseComponent* c, const CollectionDescriptor& cd, const CollectionRequest& request){
+json ControlApiHandler::resetCollection(Parameters* params, const CollectionDescriptor& cd, const CollectionRequest& request){
     ParameterMap* params = c->getParameters();
     try {
         switch ( cd.structure ){
-        case CollectionStructure::INDEPENDENT:
+        case CollectionStructure::Independent:
             params->resetCollectionDispatch(cd.params[0]);
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::GROUPED:
+        case CollectionStructure::Grouped:
             for ( size_t i = 0 ; i < cd.groupSize ; ++i ){
                 params->resetCollectionDispatch(cd.params[0]);
             }
             params->getCollection(cd.params[0])->notifyListeners();
             break ;
-        case CollectionStructure::SYNCHRONIZED:
+        case CollectionStructure::Synchronized:
             for ( size_t i = 0 ; i < cd.params.size() ; ++i ){
                 params->resetCollectionDispatch(cd.params[i]);
                 params->getCollection(cd.params[i])->notifyListeners();
             }
             break ;
         default: 
-            throw std::runtime_error("unrecognized collection structure");
+            throw std::invalid_argument("unrecognized collection structure");
         }
     } catch (const std::exception& e){
         throw std::runtime_error(fmt::format(
@@ -887,7 +803,7 @@ json ControlApiHandler::getModulationStrategy(const json& request){
 
     auto component = NodeManager::instance()->getRaw(id);
     if (!component){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Could not find component with id = {}",
             id
         ));
@@ -897,7 +813,7 @@ json ControlApiHandler::getModulationStrategy(const json& request){
     const auto& modulatable = descriptor.modulatableParameters ;
     auto it = std::find(modulatable.begin(), modulatable.end(), p);
     if ( it == modulatable.end() ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Parameter {} is not modulatable for component named {}.",
             std::string(GET_PARAMETER_TRAIT_MEMBER(p, name)),
             descriptor.name
@@ -916,7 +832,7 @@ json ControlApiHandler::setModulationStrategy(const json& request){
 
     auto component = NodeManager::instance()->getRaw(id);
     if (!component){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Could not find component with id = {}",
             id
         ));
@@ -926,7 +842,7 @@ json ControlApiHandler::setModulationStrategy(const json& request){
     const auto& modulatable = descriptor.modulatableParameters ;
     auto it = std::find(modulatable.begin(), modulatable.end(), p);
     if ( it == modulatable.end() ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Parameter {} is not modulatable for component named {}.",
             std::string(GET_PARAMETER_TRAIT_MEMBER(p, name)),
             descriptor.name
@@ -943,7 +859,7 @@ json ControlApiHandler::getModulationDepth(const json& request){
 
     auto component = NodeManager::instance()->getRaw(id);
     if ( !component ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Could not find component with id = {}",
             id
         ));
@@ -953,7 +869,7 @@ json ControlApiHandler::getModulationDepth(const json& request){
     const auto& modulatable = descriptor.modulatableParameters ;
     auto it = std::find(modulatable.begin(), modulatable.end(), p);
     if ( it == modulatable.end() ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Parameter {} is not modulatable for component named {}.",
             std::string(GET_PARAMETER_TRAIT_MEMBER(p, name)),
             descriptor.name
@@ -974,14 +890,14 @@ json ControlApiHandler::setModulationDepth(const json& request){
 
     auto component = NodeManager::instance()->getRaw(id);
     if (!component){
-        throw std::runtime_error(fmt::format("Could not find component with id = {}", id));
+        throw std::invalid_argument(fmt::format("Could not find component with id = {}", id));
     }
     
     auto descriptor = ComponentRegistry::getComponentDescriptor(component->getType());
     const auto& modulatable = descriptor.modulatableParameters ;
     auto it = std::find(modulatable.begin(), modulatable.end(), p);
     if ( it == modulatable.end() ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Parameter {} is not modulatable for component named {}.",
             std::string(GET_PARAMETER_TRAIT_MEMBER(p, name)),
             descriptor.name
@@ -994,11 +910,11 @@ json ControlApiHandler::setModulationDepth(const json& request){
 
 json ControlApiHandler::getFilePath(const json& request){
     json response = request ;
-    int id = response.at("componentId");
+    NodeContext ctx = response.at("node");
 
     FileComponent* c = NodeManager::instance()->getFileComponent(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "File component with id {} not found",
             id
         ));
@@ -1011,12 +927,12 @@ json ControlApiHandler::getFilePath(const json& request){
 
 json ControlApiHandler::setFilePath(const json& request){
     json response = request ;
-    int id = response.at("componentId");
+    NodeContext ctx = response.at("node");
     std::string path = response.at("path");
 
     FileComponent* c = NodeManager::instance()->getFileComponent(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "File component with id {} not found",
             id
         ));
@@ -1028,12 +944,12 @@ json ControlApiHandler::setFilePath(const json& request){
 
 json ControlApiHandler::saveBuffer(const json& request){
     json response = request ;
-    int id = response.at("componentId");
+    NodeContext ctx = response.at("node");
     std::string path = response.at("path");
 
     BufferIO* c = NodeManager::instance()->getBufferComponent(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Buffer component with id {} not found",
             id
         ));
@@ -1051,14 +967,14 @@ json ControlApiHandler::getBufferData(const json& request){
 
     BufferIO* c = NodeManager::instance()->getBufferComponent(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Buffer component with id {} not found",
             id
         ));
     }
 
     if ( channel >= c->numOutputs() ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Invalid channel number for buffer component. Got {}, but only has {} channels",
             channel, c->numOutputs()
         ));
@@ -1094,9 +1010,9 @@ json ControlApiHandler::getMidiControl(const json& request){
     int id = request.at("componentId");
     ParameterType p = stringToParameter(request.at("parameter"));
 
-    BaseComponent* c = NodeManager::instance()->getRaw(id);
+    Parameters* params = NodeManager::instance()->getRaw(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Component with id {} not found",
             id
         ));
@@ -1105,7 +1021,7 @@ json ControlApiHandler::getMidiControl(const json& request){
     uint8_t ctrl = MidiControlRouter::instance()->getControlForRoute(c, p);
 
     if ( ctrl == MidiControlRouter::INVALID_ROUTE ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "no midi control route specified for component with"
             "id {} on {}",
             id, GET_PARAMETER_TRAIT_MEMBER(p, name)
@@ -1123,16 +1039,16 @@ json ControlApiHandler::setMidiControl(const json& request){
     ParameterType p = stringToParameter(request.at("parameter"));
     uint8_t ctrl = request.at("value");
 
-    BaseComponent* c = NodeManager::instance()->getRaw(id);
+    Parameters* params = NodeManager::instance()->getRaw(id);
     if ( !c ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "Component with id {} not found",
             id
         ));
     }
 
     if ( ctrl > 127 ){
-        throw std::runtime_error(fmt::format(
+        throw std::invalid_argument(fmt::format(
             "midi control identifier {} is not valid",
             ctrl
         ));
@@ -1144,7 +1060,7 @@ json ControlApiHandler::setMidiControl(const json& request){
         try {
              ctrlType = MidiControlRouter::stringToControlType(request.at("control_type"));
         } catch ( std::exception& e){
-            throw std::runtime_error(fmt::format(
+            throw std::invalid_argument(fmt::format(
                 "cannot process set midi request, control type is invalid: {}", 
                 request.at("control_type").dump()
             ));
@@ -1156,27 +1072,6 @@ json ControlApiHandler::setMidiControl(const json& request){
     router->registerRoute(ctrl, c, p);
 
     return request ;
-}
-
-
-bool ControlApiHandler::routeConnectionRequest(const ConnectionRequest& request){
-    // only check inbound, already validated
-    switch(request.inbound().socket()){
-    case SocketType::MidiInbound:
-        return Engine::instance()->handleMidiConnection(request);
-    case SocketType::AudioInbound:
-        return Engine::instance()->handleAudioConnection(request);
-    case SocketType::BufferInbound:
-        return Engine::instance()->handleBufferConnection(request);
-    case SocketType::ModulationInbound:
-        return Engine::instance()->handleModulationConnection(request);
-    default:
-        SPDLOG_WARN(
-            "socket type {} is not properly routed. No connection will be made",
-            request.inbound().socket().toString()
-        );
-        return false ;
-    }
 }
 
 bool ControlApiHandler::loadCreateComponent(const json& components, IdMap& idMap){
@@ -1233,7 +1128,7 @@ bool ControlApiHandler::loadCreateComponentSetParameters(int id, const json& par
                 rangeRequest["parameter"] = p ;
                 rangeRequest["minimum"] = data.at("minimumValue");
                 rangeRequest["maximum"] = data.at("maximumValue");
-                auto rangeResponse = setParameterValueRange(rangeRequest);
+                auto rangeResponse = setParameterLimits(rangeRequest);
                 sendApiResponse(rangeResponse);
                 success = success && rangeResponse.at("status") == "success" ;
             }
@@ -1272,7 +1167,7 @@ bool ControlApiHandler::loadCreateComponentSetCollection(int id, const json& col
     
     req.componentId = id ;
     req.action = CollectionAction::ADD_ALL ;
-    auto resp = addCollectionValues(c,descriptor.getCollection(),req);
+    auto resp = addCollectionValues(c,descriptor.collectionDescriptor(),req);
     sendApiResponse(resp);
 
     return true ;
@@ -1284,7 +1179,7 @@ bool ControlApiHandler::loadConnectComponent(const json& connections){
 
     bool success = true ;
     for ( auto c : connections ){         
-        json connectionResponse = parseConnectionRequest(c);
+        json connectionResponse = handleConnectionRequest(c);
         sendApiResponse(connectionResponse);
         if ( ! connectionResponse.contains("status") || connectionResponse.at("status") != "success" ){
             SPDLOG_ERROR("error requesting connection: {}", connectionResponse.dump());
@@ -1364,8 +1259,8 @@ const CollectionDescriptor& ControlApiHandler::getCollectionDescriptor(Component
             ComponentRegistry::getComponentDescriptor(t).name
         );
         SPDLOG_ERROR(msg);
-        throw std::runtime_error(msg);
+        throw std::invalid_argument(msg);
     }
 
-    return descriptor.getCollection();
+    return descriptor.collectionDescriptor();
 }

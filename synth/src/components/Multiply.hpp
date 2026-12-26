@@ -45,7 +45,7 @@ public:
     Multiply& operator=(Multiply&&) = delete ;
 
     // AUDIO PROCESSOR
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept override ;
 
 };
 

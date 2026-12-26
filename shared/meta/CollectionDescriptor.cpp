@@ -16,6 +16,8 @@
  */
 
 #include "meta/CollectionDescriptor.hpp"
+#include "hashing/HashCombine.hpp"
+
 #include <initializer_list>
 #include <nlohmann/adl_serializer.hpp>
 #include <spdlog/spdlog.h>
@@ -43,7 +45,7 @@ CollectionDescriptor CollectionDescriptor::Independent(
 ){
     return CollectionDescriptor(
         {p}, 
-        CollectionStructure::INDEPENDENT,
+        CollectionStructure::Independent,
         initialCount
     );
 }
@@ -61,7 +63,7 @@ CollectionDescriptor CollectionDescriptor::Grouped(
 
     return CollectionDescriptor(
         {p},
-        CollectionStructure::GROUPED,
+        CollectionStructure::Grouped,
         initialCount,
         groupSize
     );
@@ -79,9 +81,16 @@ CollectionDescriptor CollectionDescriptor::Synchronized(
 
     return CollectionDescriptor(
         std::move(params),
-        CollectionStructure::SYNCHRONIZED,
+        CollectionStructure::Synchronized,
         initialCount
     );
+}
+
+bool CollectionDescriptor::operator==(const CollectionDescriptor& other) const {
+    return structure_ == other.structure_
+        && groupSize_ == other.groupSize_
+        && initialCount_ == other.initialCount_
+        && parameters_ == other.parameters_ ;
 }
 
 std::span<const ParameterType> CollectionDescriptor::parameters() const {
@@ -111,24 +120,40 @@ bool CollectionDescriptor::isValid() const {
     return true ;
 }
 
+size_t std::hash<CollectionDescriptor>::operator()(const CollectionDescriptor& cd) const noexcept {
+            size_t seed = 0 ;
+
+            shared::hashCombine(seed, std::hash<CollectionStructureId>{}(cd.structure()));
+            
+            for ( const auto& param : cd.parameters() ){
+                shared::hashCombine(seed, std::hash<uint8_t>{}(param.to_uint8()));
+            }
+
+            if ( cd.structure() == CollectionStructure::Grouped ){
+                shared::hashCombine(seed, std::hash<size_t>{}(cd.groupSize()));
+            }
+
+            return seed ;
+        }
+
 CollectionDescriptor nlohmann::adl_serializer<CollectionDescriptor>::from_json(const json& j){
     CollectionStructure st = j.at("structure");
     const auto& parameters = j.at("parameters");
     const auto& initialCount = j.at("initialCount");
 
     switch(st){
-    case CollectionStructure::GROUPED:
+    case CollectionStructure::Grouped:
         return CollectionDescriptor::Grouped(
             parameters[0], 
             j.at("groupSize"), 
             initialCount
         );
-    case CollectionStructure::INDEPENDENT:
+    case CollectionStructure::Independent:
         return CollectionDescriptor::Independent(
             parameters[0],
             initialCount
         );
-    case CollectionStructure::SYNCHRONIZED:
+    case CollectionStructure::Synchronized:
         return CollectionDescriptor::Synchronized(
             parameters,
             initialCount
@@ -142,7 +167,7 @@ void nlohmann::adl_serializer<CollectionDescriptor>::to_json(json& j, const Coll
     j["structure"] = cd.structure() ;
     j["parameters"] = cd.parameters() ;
     
-    if ( cd.structure() == CollectionStructure::GROUPED ){
+    if ( cd.structure() == CollectionStructure::Grouped ){
         j["groupSize"] = cd.groupSize() ;
     }
     

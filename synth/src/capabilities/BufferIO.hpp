@@ -21,6 +21,7 @@
 #include "capabilities/Capability.hpp"
 #include "capabilities/IO.hpp"
 #include "interfaces/BufferProcessor.hpp"
+#include "observe/BufferObserver.hpp"
 #include "routing/ConnectionHandlerImpl.hpp"
 #include "routing/ConnectionTraits.hpp"
 #include "status/FileStatus.hpp"
@@ -28,7 +29,6 @@
 
 // forward declarations
 class BufferIO ; 
-class BufferObserver ;
 
 template <> struct ConnectionTraits<BufferIO> {
     static constexpr bool inputEdge = true ; 
@@ -105,5 +105,11 @@ private:
     void setStatus(size_t channel, BufferStatus s);
     void setAllStatus(BufferStatus s);
 };
+
+template<>                                  
+struct CapabilityTraits<Capability::BufferIO>{  
+    using Type = BufferIO ;
+};
+
 
 #endif // BUFFER_IO_HPP_

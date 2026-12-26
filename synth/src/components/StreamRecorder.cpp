@@ -64,7 +64,8 @@ size_t StreamRecorder::analyze(size_t, std::span<const float> input, std::span<f
     size_t newFrames = input.size();
     size_t newSize = currentSize + newFrames ; 
     out.resize(newSize);
-    std::copy(input.begin(), input.end(), out.begin() + currentSize);
+    auto outBuf = out.write();
+    std::copy(input.begin(), input.end(), outBuf.begin() + currentSize);
     return output.size();
 }
 

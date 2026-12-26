@@ -21,6 +21,7 @@
 #include "config/Config.hpp"
 #include "interfaces/AudioProcessor.hpp"
 
+#include <nlohmann/adl_serializer.hpp>
 #include <spdlog/spdlog.h> 
 #include <samplerate.h>
 
@@ -418,7 +419,7 @@ void AudioDevice::pushToRingBuffer(
     }
 }
 
-void AudioDevice::processFrame(const AudioAccessor&, size_t) noexcept {
+void AudioDevice::processFrame(AudioAccessor&, size_t) noexcept {
 }
 
 void AudioDevice::flushOutputBlock(size_t frames){
@@ -439,4 +440,16 @@ void AudioDevice::flushOutputBlock(size_t frames){
             );
         }
     }
+}
+
+void nlohmann::adl_serializer<AudioDevice>::to_json(json& j, const AudioDevice& dev){
+    j["node"]            = dev.nodeContext();
+    j["input_channels"]  = dev.inboundChannels();
+    j["output_channels"] = dev.outboundChannels();
+    
+    uint32_t sampleRate = dev.sampleRate();
+    if ( sampleRate ) j["sampleRate"] = sampleRate ;
+
+    uint32_t bufSize = dev.bufferSize();
+    if ( bufSize ) j["bufferSize"] = bufSize ;
 }

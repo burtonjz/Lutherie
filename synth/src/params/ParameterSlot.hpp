@@ -46,7 +46,7 @@ public:
     virtual ParameterValue varValue() const = 0 ;
     virtual void setValue(ParameterValue v) = 0 ;
     virtual void setValuePercent(double perc) = 0 ;
-    virtual void incrementValueWrap() = 0 ;
+    virtual void setValueIncrement() = 0 ;
     virtual void resetValue() = 0 ;
     virtual void modulate() = 0 ;
     virtual ModulationData& modulationData() = 0 ;
@@ -114,7 +114,7 @@ public:
         }                                        
     }
  
-    void incrementValueWrap() override {
+    void setValueIncrement() override {
         refreshCache();
         if constexpr ( std::is_same_v<ValueType, bool> ){
             setValue(!value_);

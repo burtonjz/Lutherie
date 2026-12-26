@@ -45,7 +45,7 @@ BufferStreamer::BufferStreamer(int id):
 }
 
 // AUDIO PROCESSOR
-void BufferStreamer::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void BufferStreamer::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     BufferWrite output = accessor.output(0);
     if ( !status_.value() ){
         output[frame] = 0 ;

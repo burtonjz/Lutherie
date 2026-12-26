@@ -103,4 +103,10 @@ private:
     }
 };
 
+
+template<>                                  
+struct CapabilityTraits<Capability::AudioIO>{  
+    using Type = AudioIO ;                     
+};  
+
 #endif // AUDIO_IO_HPP_

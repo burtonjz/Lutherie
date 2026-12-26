@@ -20,7 +20,7 @@
 
 #include "widgets/CollectionWidget.hpp"
 #include "models/ComponentModel.hpp"
-#include "types/SequenceData.hpp"
+#include "types/SequenceNote.hpp"
 #include "widgets/NoteWidget.hpp"
 #include "widgets/PianoWidget.hpp"
 

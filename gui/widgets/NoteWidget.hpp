@@ -18,7 +18,7 @@
 #ifndef NOTE_WIDGET_HPP_
 #define NOTE_WIDGET_HPP_
 
-#include "types/SequenceData.hpp"
+#include "types/SequenceNote.hpp"
 
 #include <QWidget>
 #include <QLabel>

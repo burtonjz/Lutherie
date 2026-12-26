@@ -30,9 +30,9 @@ struct DataApiHeader {
     uint64_t size = 0 ;
 
     std::string toString() const {
-        return type.toString() 
-            + std::to_string(id) 
-            + std::to_string(channel);
+        return "type: " + type.toString() 
+            + ", id: " + std::to_string(id) 
+            + ", channel: " + std::to_string(channel);
     }
 
     bool operator==(const DataApiHeader& other) const {

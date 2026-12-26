@@ -22,7 +22,6 @@
 #include "requests/ConnectionRequest.hpp"
 #include "status/ConnectionStatus.hpp"
 #include "types/ConnectionEndpoint.hpp"
-#include "types/NodeType.hpp"
 #include "types/SocketType.hpp"
 
 #include <span>
@@ -36,15 +35,15 @@ class IOObserver ;
 // top level interface for handling connection
 class ConnectionHandler {
 private:
-    Mask<NodeType::count> nodes_ ;
+    Mask<ConnectionType::count> types_ ;
     Mask<SocketType::count> sockets_ ;
 
 public:
     ConnectionHandler(
-        std::span<NodeType> nodes,
-        std::span<SocketType> sockets
+        std::span<const ConnectionType::Value> types,
+        std::span<const SocketType::Value> sockets
     ){
-        for ( auto n : nodes ) nodes_.set(n);
+        for ( auto t : types ) types_.set(t);
         for ( auto s : sockets ) sockets_.set(s);
     }
 
@@ -59,7 +58,7 @@ public:
 
     // for filtering of connection types
     bool accepts(const ConnectionEndpoint& other) const {
-        return nodes_.test(other.type()) 
+        return types_.test(other.type()) 
             && sockets_.test(other.socket());
     }
 };

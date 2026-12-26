@@ -77,21 +77,31 @@ void Chopper::onParameterChanged(ParameterType p, uint16_t){
     auto inp = bufferInputs(0);
     auto out = bufferOutput(0);
 
-    if ( inp.size() == 0 ){
+    size_t start =  begin_.value();
+    size_t end = end_.value();
+
+    if ( inp.empty() || end <= start ){
         SPDLOG_WARN("parameter update received, but inbound buffer is empty.");
         out.clear();
         setAllBufferStatus(BufferStatus::Ready);
         return ;
-    } else {
-        out.resize(inp.size());
     }
 
-    int start =  begin_.value();
-    int end = end_.value();
-    out.assign(
-        inp.begin() + start,
-        inp.begin() + end
-    );
+    size_t outSize = std::min(end - start, maxInputSize(0));
+
+    out.resize(outSize);
+    BufferWrite outBuf = out.write();
+
+    std::fill(outBuf.begin(), outBuf.end(), 0.0);
+    for ( const auto& buf : inp ){
+        size_t bufSize = buf.size();
+        if ( bufSize <= start ) continue ;
+
+        size_t count = std::min(outSize, bufSize - start);
+        for ( size_t i = 0; i < count; ++i ){
+            outBuf[i] += buf[start + i];
+        }
+    }
 
     SPDLOG_DEBUG(
         "Chopper buffer updated: startSample={}, endSample={}, size={}", 

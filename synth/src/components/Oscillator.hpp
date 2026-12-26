@@ -51,7 +51,7 @@ public:
     Oscillator& operator=(Oscillator&&) = delete ;
 
     // AUDIO PROCESSOR
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept override ;
     void onPrepare(AudioContext ctx) override ;
 
     // MODULATION SOURCE

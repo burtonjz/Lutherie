@@ -21,16 +21,6 @@
 #include "types/ParameterType.hpp"
 #include "params/ParameterSlot.hpp"
 
-/*
-    Provide templated access to parameter slot values.
-    
-    - Only constructable by a ComponentNode. 
-    - Not Moveable. 
-    - Should not be referenced in destructor
-
-    Use Parameters capability/ParameterValue variant when not on hot path.
-*/
-
 template <ParameterType::Value typ>
 class SlotAccessor {
 public:
@@ -58,7 +48,7 @@ public:
 
 private:
     friend class ParameterAccessor ;
-    friend class ComponentNode ;
+    friend class Node ;
     ParameterSlot<typ>* slot_ = nullptr ;
 
     SlotAccessor() = default ;

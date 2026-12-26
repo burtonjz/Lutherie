@@ -16,7 +16,7 @@
  */
 
 #include "midi/MidiControlRouter.hpp"
-#include "core/BaseComponent.hpp"
+#include "capabilities/Parameters.hpp"
 #include "api/ControlApiHandler.hpp"
 
 #include <spdlog/spdlog.h>
@@ -26,16 +26,8 @@ MidiControlRouter::MidiControlRouter():
     controlTypes_()
 {}
 
-MidiControlRouter* MidiControlRouter::instance(){
-    static MidiControlRouter* s_instance = nullptr ;
-    if ( !s_instance ){
-        s_instance = new MidiControlRouter();
-    }
-    return s_instance ;
-}
-
-uint8_t MidiControlRouter::getControlForRoute(BaseComponent* component, ParameterType p) const {
-    Destination dest(component, p);
+uint8_t MidiControlRouter::getControlForRoute(Parameters* params, ParameterType p) const {
+    Destination dest(params, p);
     for ( auto [c, v] : routes_ ){
         auto it = std::find(v.begin(), v.end(), dest);
         if ( it != v.end() ){
@@ -45,53 +37,53 @@ uint8_t MidiControlRouter::getControlForRoute(BaseComponent* component, Paramete
     return INVALID_ROUTE ;
 }
 
-bool MidiControlRouter::registerRoute(uint8_t ctrl, BaseComponent* component, ParameterType p){
+bool MidiControlRouter::registerRoute(uint8_t ctrl, Parameters* params, ParameterType p){
     if ( ctrl > 127 ){
         SPDLOG_ERROR(
             "Cannot handle midi control value of {}. Ignoring request", 
-            ctrl
+            static_cast<int>(ctrl)
         );
         return false ;
     }
 
-    if ( !component ){
+    if ( !params ){
         SPDLOG_ERROR(
-            "Cannot create a midi control route for nullptr component"
+            "Cannot create a midi control route for nullptr params"
         );
         return false ;
     }
 
-    uint8_t existing = getControlForRoute(component, p);
+    uint8_t existing = getControlForRoute(params, p);
     if ( existing != INVALID_ROUTE ){
         SPDLOG_ERROR(
-            "Component with id {} already is routed to ctrl {}",
-            component->getId(), existing
+            "params alread routed to ctrl {}",
+            static_cast<int>(existing)
         );
         return false ;
     }
 
     if ( !controlTypes_.contains(ctrl) ){
         SPDLOG_ERROR(
-            "Cannot route midi control {} to component parameter without"
+            "Cannot route midi control {} to params parameter without"
             " a defined control type",
-            ctrl
+            static_cast<int>(ctrl)
         );
         return false ;
     }
 
-    Destination dest(component, p);
+    Destination dest(params, p);
     routes_[ctrl].push_back(dest);
     return true ;
 }
 
-void MidiControlRouter::unregisterRoute(BaseComponent* component, ParameterType p){
-    Destination dest(component, p);
+void MidiControlRouter::unregisterRoute(Parameters* params, ParameterType p){
+    Destination dest(params, p);
     for ( auto [c, v] : routes_ ){
         auto it = std::find(v.begin(), v.end(), dest);
         if ( it != v.end() ){
             SPDLOG_DEBUG(
                 "removing midi route from control value {} to parameter {}",
-                c, GET_PARAMETER_TRAIT_MEMBER(dest.param, name)
+                static_cast<int>(c), p.toString()
             );
             v.erase(it);
         }
@@ -102,7 +94,7 @@ void MidiControlRouter::setMidiControlType(uint8_t ctrl, ControlType typ){
     if ( ctrl > 127 ){
         SPDLOG_ERROR(
             "Cannot handle midi control value of {}. Ignoring request", 
-            ctrl
+            static_cast<int>(ctrl)
         );
         return ;
     }
@@ -123,7 +115,7 @@ void MidiControlRouter::handleEvent(uint8_t ctrl, uint8_t value){
     if ( ctrl > 127 ){
         SPDLOG_ERROR(
             "Cannot handle midi control value of {}. Ignoring request", 
-            ctrl
+            static_cast<int>(ctrl)
         );
         return ;
     }
@@ -139,7 +131,7 @@ void MidiControlRouter::handleEvent(uint8_t ctrl, uint8_t value){
         SPDLOG_ERROR(
             "Cannot handle midi route for ctrl value {}:"
             "control type is not defined",
-            ctrl
+            static_cast<int>(ctrl)
         );
         return ;
     } 
@@ -200,11 +192,12 @@ void MidiControlRouter::handleLearnEvent(uint8_t ctrl, uint8_t value){
 void MidiControlRouter::handleContinuousUpdate(uint8_t ctrl, uint8_t value){
     double percent = value / 127.0 ;
     for ( const auto& d : routes_.at(ctrl) ){
-        if ( !d.component ){
+        if ( !d.params ){
             continue ;
         }
-        d.component->getParameters()->setValuePercentDispatch(d.param, percent);
-        notifyClients(d.component->getId(), d.param);
+
+        d.params->setValuePercent(d.type, percent);
+        notifyClients(d.params->getId(), d.param);
     }
 }
 
@@ -214,19 +207,19 @@ void MidiControlRouter::handleDiscreteUpdate(uint8_t ctrl, uint8_t value){
     if ( value != 0 ) return ;
 
     for ( const auto& d: routes_.at(ctrl) ){
-        if ( !d.component ){
+        if ( !d.params ){
             continue ;
         }
-        d.component->getParameters()->setValueTickWrapDispatch(d.param);
-        notifyClients(d.component->getId(), d.param);
+        d.params->setValueIncrement(d.type);
+        notifyClients(d.params->getId(), d.param);
     }
 }
 
-void MidiControlRouter::notifyClients(int componentId, ParameterType p){
+void MidiControlRouter::notifyClients(int paramsId, ParameterType p){
     json j ;
     j["action"] = "get_parameter" ;
-    j["componentId"] = componentId;
-    j["parameter"] = GET_PARAMETER_TRAIT_MEMBER(p, name);
+    j["paramsId"] = paramsId ;
+    j["parameter"] = p.toString();
     ControlApiHandler::instance()->handleClientMessage(j.dump());
 }
 
@@ -234,10 +227,10 @@ json MidiControlRouter::serialize() const {
     json output ;
     for ( const auto& [ctrl, routes] : routes_ ){
         for ( const auto& route : routes ){
-            if ( !route.component ) continue ;
+            if ( !route.params ) continue ;
             json j ;
             j["action"] = "set_midi_control" ;
-            j["componentId"] = route.component->getId();
+            j["paramsId"] = route.params->getId();
             j["parameter"] = GET_PARAMETER_TRAIT_MEMBER(
                 route.param, 
                 name

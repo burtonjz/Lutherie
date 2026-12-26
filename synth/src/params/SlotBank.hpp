@@ -68,6 +68,8 @@ public:
     void addObserver(SlotBankObserver* obs);
     void removeObserver(SlotBankObserver* obs);
 
+    ParameterSlotBase* slot(ParameterDefinition* def, size_t idx = 0);
+
 protected:
     // row operations (across each bound definition)
     void initSlot(size_t idx);

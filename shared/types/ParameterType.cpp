@@ -111,33 +111,40 @@ ModulationStrategy ParameterType::defaultModulationStrategy(ModulatorRange range
     return defaultModulationStrategy(value_, range);
 }
 
-// JSON
-inline void from_json(const json& j, ParameterType& t){
-    t = ParameterType::fromString(j.get_ref<const std::string&>());
+size_t std::hash<ParameterType>::operator()(const ParameterType& p) const noexcept {
+    return std::hash<uint8_t>{}(p.to_uint8());
+};
+
+ParameterType nlohmann::adl_serializer<ParameterType>::from_json(const json& j){
+    return ParameterType::fromString(j.get_ref<const std::string&>());
 }
 
-inline void to_json(json& j, const ParameterType& t){
+void nlohmann::adl_serializer<ParameterType>::to_json(json& j, const ParameterType& t){
     j = t.toString();
 };
 
-inline void from_json(const json& j, ParameterSupports& supports){
-    supports.modulatable = j["modulatable"];
-    supports.maxSlots = j["maxSlots"];
-    supports.rangeUpdate = j["rangeUpdate"];
+ParameterSupports nlohmann::adl_serializer<ParameterSupports>::from_json(const json& j){
+    return {
+        .rangeUpdate = j["rangeUpdate"],
+        .modulatable = j["modulatable"],
+        .maxSlots = j["maxSlots"]
+    };
 }
 
-inline void to_json(json& j, const ParameterSupports& supports){
+void nlohmann::adl_serializer<ParameterSupports>::to_json(json& j, const ParameterSupports& supports){
     j["modulatable"] = supports.modulatable ;
     j["maxSlots"] = supports.maxSlots ;
     j["rangeUpdate"] = supports.rangeUpdate ;
 }
 
-inline void from_json(const json& j, ParameterLimits& limits){
-    limits.maximum = j["maximum"].get<ParameterValue>();
-    limits.minimum = j["minimum"].get<ParameterValue>();
+ParameterLimits nlohmann::adl_serializer<ParameterLimits>::from_json(const json& j){
+    return {
+        .minimum = j["minimum"].get<ParameterValue>(),
+        .maximum = j["maximum"].get<ParameterValue>()
+    };
 }
 
-inline void to_json(json& j, const ParameterLimits& limits){
+void nlohmann::adl_serializer<ParameterLimits>::to_json(json& j, const ParameterLimits& limits){
     j["maximum"] = limits.maximum ;
     j["minimum"] = limits.minimum ;
 }

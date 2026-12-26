@@ -52,9 +52,9 @@ public:
     size_t numOutputs() const ;
 
     std::span<const BufferRead> bufferInputs(size_t channel) const ;
+    size_t maxInputSize(size_t channel) const ;
     BufferResize bufferOutput(size_t channel) const ;
 
-    
     void setBufferStatus(size_t channel, BufferStatus s);
     void setAllBufferStatus(BufferStatus s);
 

@@ -37,7 +37,7 @@ class ObserverHandlerImpl :
     public ObserverHandler
 {
 private:
-    ObserverList<TObserver*> observers_ ;
+    ObserverList<TObserver> observers_ ;
 
     template <typename F>
     constexpr void forEachObserver(F&& func){
@@ -48,11 +48,11 @@ public:
     virtual ~ObserverHandlerImpl() = default ;
 
     bool addObserver(Observer* obs) override {
-        return observers_.add(obs);
+        return observers_.add(dynamic_cast<TObserver*>(obs));
     }
 
     bool removeObserver(Observer* obs) override {
-        return observers_.add(obs);
+        return observers_.add(dynamic_cast<TObserver*>(obs));
     }
 
 protected:

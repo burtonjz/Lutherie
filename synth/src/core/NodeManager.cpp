@@ -75,10 +75,6 @@ void NodeManager::cacheNodePointers(Node* n){
     if ( n->capabilities() & Capability::Parameters ){
         parameters_[n->nodeContext()] = n->capability<Capability::Parameters>();
     }
-    
-    if ( n->capabilities() & Capability::MidiIO ){
-        midi_[n->nodeContext()] = n->capability<Capability::MidiIO>();
-    }
 }
 
 void NodeManager::onDeviceActivated(DeviceNode* dev){
@@ -109,7 +105,7 @@ Node* NodeManager::node(NodeContext ctx){
     return components_.at(ctx.id).get();
 }
 
-int NodeManager::createComponent(ComponentType typ){
+NodeContext NodeManager::createComponent(ComponentType typ){
     int id = nextID_++ ;
 
     // dispatch component
@@ -131,16 +127,26 @@ int NodeManager::createComponent(ComponentType typ){
     cacheNodePointers(n);
     notifyNodeAdded(n);
 
-    return id ;
+    return n->nodeContext() ;
 }
 
-void NodeManager::removeComponent(int id){
-    auto* c = component(id);
-    if ( !c ) return ;
+bool NodeManager::removeComponent(NodeContext ctx){
+    if ( ctx.type != NodeType::COMPONENT ){
+        SPDLOG_ERROR("Cannot remove component: Context is not for component.");
+        return false ;
+    }
+
+    auto* c = component(ctx.id);
+    if ( !c ){
+        SPDLOG_ERROR("Cannot remove component: component not found.");
+        return false ;
+    }
+
     notifyNodeRemoved(c);
-    components_.erase(id);
-    parameters_.erase(c->nodeContext());
-    midi_.erase(c->nodeContext());
+
+    components_.erase(ctx.id);
+    parameters_.erase(ctx);
+    return true ;
 }
 
 Capability* NodeManager::asCapability(NodeContext ctx, Capability::Flags flag){

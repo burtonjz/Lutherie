@@ -19,7 +19,6 @@
 #define __ENGINE_HPP_
 
 #include <atomic>
-#include <map>
 #include <mutex>
 
 #include <rtmidi/RtMidi.h>
@@ -65,14 +64,12 @@ public:
     void shutdown();
     bool isRunning() const ;
     
-    // Static functions
     static void signalHandler(int signum);
-    static std::atomic<bool> stop_flag;
+    static std::atomic<bool> stop_flag ;
     
     int getSampleRate() const ;
 
-
-    json serialize() const ;
+    // json serialize() const ;
 
 private:
     // Setup/teardown

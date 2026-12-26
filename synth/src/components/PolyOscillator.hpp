@@ -69,7 +69,7 @@ public:
     void onKeyOff(const MidiNote& note) override ;
     
     // Audio Processor
-    void processFrame(const AudioAccessor& accessor, size_t frame) noexcept override ;
+    void processFrame(AudioAccessor& accessor, size_t frame) noexcept override ;
     void onPrepare(AudioContext ctx) override ;
 
     // ParameterObserver

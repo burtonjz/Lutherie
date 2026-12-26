@@ -54,11 +54,6 @@ public:
     template <typename It> 
     void assign(It first, It last){ buf_->assign(first, last); }
 
-    auto begin(){ return buf_->begin(); }
-
-    template <typename It>
-    auto end(){ return buf_->end(); }
-
 private:
     friend class BufferIO ;
     explicit BufferResize(std::vector<double>& b): buf_(&b){}

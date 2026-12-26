@@ -28,11 +28,8 @@
 #include "types/NodeType.hpp"
 #include "types/SocketType.hpp"
 #include "types/Waveform.hpp"
-#include "meta/ComponentRegistry.hpp"
 #include "dsp/detune.hpp"
 #include "platform/AppPaths.hpp"
-#include "signal/SignalController.hpp"
-
 
 #include <chrono>
 #include <csignal>
@@ -63,9 +60,7 @@ Engine::Engine():
     engineRunning_(false),
     controlApiRunning_(false),
     dataApiRunning_(false),
-    streamApiRunning_(false),
-    audioRunning_(false),
-    midiRunning_(false)
+    streamApiRunning_(false)
 {
     signal(SIGINT, Engine::signalHandler);
     dsp::initializeDetuneLUT();
@@ -188,41 +183,15 @@ bool Engine::isRunning() const {
 // ============================================================================
 
 void Engine::setup(){
-    MidiController::instance()->initialize();
-    SignalController::instance()->updateProcessingGraph();
 }
 
 void Engine::destroy(){
     NodeManager::instance()->reset();
-    SignalController::instance()->reset();
+    AudioEngine::instance()->reset();
 }
 
 int Engine::getSampleRate() const {
     return sampleRate_ ;
-}
-
-json Engine::serialize() const {
-    json output ;
-
-    // COMPONENTS
-    output["components"] = NodeManager::instance()->serializeComponents();
-
-    // CONNECTIONS
-    std::vector<ConnectionRequest> connections ;
-    for ( auto id : NodeManager::instance()->getints() ){
-        getComponentConnections(id, connections);
-    }
-    std::set<ConnectionRequest> unique(connections.begin(), connections.end());
-
-    output["connections"];
-    for ( auto r : unique ){
-        output["connections"].push_back(r);
-    }
-
-    // MIDI CONTROLS
-    output["midi_controls"] = MidiControlRouter::instance()->serialize();
-
-    return output ;
 }
 
 void Engine::initializeUserResourceFolder(){

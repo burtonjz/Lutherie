@@ -17,10 +17,10 @@
 
 #include "capabilities/File.hpp"
 
-File::File(Node& node, FileObserver* listener):
+File::File(Node& node, FileObserver* observer):
     Capability(node),
     path_(""),
-    listener_(listener)
+    observer_(observer)
 {}
 
 const std::filesystem::path& File::path() const {
@@ -29,8 +29,9 @@ const std::filesystem::path& File::path() const {
 
 FileStatus File::setPath(const std::string& path){
     path_ = path ;
-    if ( !std::filesystem::exists(path) ) return FileStatus::NotFound ;
-    if ( listener_ ) return listener_->onPathSet(path_);
+    if ( !std::filesystem::exists(path) ) return FileStatus::NotFound ; 
+    if ( observer_ ) observer_->onPathSet(path_);
+    
     return FileStatus::Ok ;
 }
 

@@ -52,7 +52,7 @@ void Delay::onPrepare(AudioContext ctx){
     buffer_.setCapacity(static_cast<size_t>(size));
 }
 
-void Delay::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void Delay::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     double input = accessor.input(0)[frame];
     buffer_.write(input);
 

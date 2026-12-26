@@ -37,7 +37,7 @@ Multiply::Multiply(int id):
     params.freezeParameterCreation();
 }
 
-void Multiply::processFrame(const AudioAccessor& accessor, size_t frame) noexcept {
+void Multiply::processFrame(AudioAccessor& accessor, size_t frame) noexcept {
     double input = accessor.input(0)[frame];
     accessor.output(0)[frame] = input * scalar_.modulatedValue();
 }

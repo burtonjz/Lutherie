@@ -42,8 +42,8 @@ class ConnectionHandlerImpl :
 public:
     ConnectionHandlerImpl(): 
         ConnectionHandler(
-            ConnectionTraits<T>::supportedTypes, 
-            ConnectionTraits<T>::supportedSockets
+            std::span{ConnectionTraits<T>::supportedTypes}, 
+            std::span{ConnectionTraits<T>::supportedSockets}
         )
     {}
 

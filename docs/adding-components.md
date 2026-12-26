@@ -73,7 +73,7 @@ parameters_->add<ParameterType::FREQUENCY>(
 If your component requires multiple parameters to be updated in association with each other, or repeats of a particular parameter, then the control should be added as a `ParameterCollection`. See [Sequencer](../synth/src/components/Sequencer.hpp) for an example of this. These can be added in your component like:
 
 ```cpp
-// sequencer uses a CollectionStructure::SYNCHRONIZED to force these
+// sequencer uses a CollectionStructure::Synchronized to force these
 // four parameters to be added together
 parameters_->addCollection<ParameterType::MIDI>({});
 parameters_->addCollection<ParameterType::VELOCITY>({});
