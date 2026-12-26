@@ -18,7 +18,6 @@
 #ifndef REQUEST_HPP_
 #define REQUEST_HPP_
 
-#include "status/RequestStatus.hpp"
 #include "types/RequestType.hpp"
 
 #include <nlohmann/json.hpp>
@@ -27,25 +26,23 @@ using json = nlohmann::json ;
 template<RequestTypeId R>
 struct RequestTraits ;
 
-class Request {
+class RequestBase {
 private:
     RequestType type_{RequestType::Unknown}; 
 
 public:
-    Request(RequestType typ):
+    RequestBase(RequestType typ):
         type_(typ)
     {}
 
-    virtual ~Request() = default ;
+    virtual ~RequestBase() = default ;
     
     RequestType type() const { return type_ ; }
     virtual json serialize() const = 0 ;
 };
 
 template<RequestTypeId R>
-class RequestData {
-    // using Definition = TypeDefinition ;    
-};
+class Request {};
 
 
 

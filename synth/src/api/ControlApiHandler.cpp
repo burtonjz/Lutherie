@@ -254,7 +254,7 @@ const std::unordered_set<int>& ControlApiHandler::getOpenClientSockets() const {
 
 json ControlApiHandler::getAudioDevices(const json& request){
     json response = request ;
-    response["data"] = MidiEngine::instance()->availableDevices();
+    response["data"] = AudioEngine::instance()->availableDevices();
 
     return response ;
 }
