@@ -18,6 +18,7 @@
 #ifndef REQUEST_HPP_
 #define REQUEST_HPP_
 
+#include "status/RequestStatus.hpp"
 #include "types/RequestType.hpp"
 
 #include <nlohmann/json.hpp>
@@ -29,6 +30,7 @@ struct RequestTraits ;
 class RequestBase {
 private:
     RequestType type_{RequestType::Unknown}; 
+    RequestStatus status_{RequestStatus::Pending};
 
 public:
     RequestBase(RequestType typ):
@@ -38,7 +40,20 @@ public:
     virtual ~RequestBase() = default ;
     
     RequestType type() const { return type_ ; }
-    virtual json serialize() const = 0 ;
+    RequestStatus status() const { return status_ ; }
+
+    void serializeBase(json& j) const {
+        j["action"] = type_ ;
+        j["status"] = status_ ;
+    }
+
+    void deserializeBase(const json& j){
+        type_ = j["action"];
+        status_ = j["status"];
+    }
+
+protected:
+    void setStatus(RequestStatus st){ status_ = st ; }
 };
 
 template<RequestTypeId R>

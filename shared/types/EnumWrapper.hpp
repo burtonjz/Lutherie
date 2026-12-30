@@ -64,6 +64,11 @@ public:
         return std::string(Derived::names[static_cast<size_t>(value_)]);
     }
 
+    static std::string toString(Enum v){
+        validate(v);
+        return std::string(Derived::names[static_cast<size_t>(v)]);
+    }
+
     static Derived fromString(std::string_view str){
         for ( size_t i = 0; i < Count; ++i ){
             if ( Derived::names[i] == str ){

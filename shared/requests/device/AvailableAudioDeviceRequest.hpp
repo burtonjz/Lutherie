@@ -15,33 +15,49 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef AVAILABLE_DEVICE_REQUEST_HPP_
-#define AVAILABLE_DEVICE_REQUEST_HPP_
+#ifndef AVAILABLE_AUDIO_DEVICE_REQUEST_HPP_
+#define AVAILABLE_AUDIO_DEVICE_REQUEST_HPP_
 
 #include "requests/Request.hpp"
+#include "contexts/AudioDeviceContext.hpp"
+#include <vector>
 
-#include <ranges>
-#include <rtaudio/RtAudio.h>
-#include <unordered_map>
-
-using AudioDeviceMap = std::unordered_map<uint32_t, RtAudio::DeviceInfo> ;
-using AudioDeviceView = std::ranges::values_view<std::ranges::ref_view<const AudioDeviceMap>> ;
 
 template <>
 class Request<RequestType::GetAvailableAudioDevices> :
     public RequestBase 
 {
 private:
-    AudioDeviceMap devices_ ;
+    std::vector<AudioDeviceContext> devices_ ;
 
 public:
     Request():
         RequestBase(RequestType::GetAvailableAudioDevices)
     {}
 
-    AudioDeviceView devices() const { return std::views::values(devices_); }
-    void setDevices(AudioDeviceMap&& devices){ devices_ = devices ;}
-
+    std::span<const AudioDeviceContext> devices() const { return devices_ ; }
+    void setDevices(std::vector<AudioDeviceContext> devices){ devices_ = std::move(devices); }
 };
 
-#endif // AVAILABLE_DEVICE_REQUEST_HPP_
+namespace nlohmann {
+template <>
+struct adl_serializer<Request<RequestType::GetAvailableAudioDevices>> {
+    static Request<RequestType::GetAvailableAudioDevices> from_json(const json& j){
+        Request<RequestType::GetAvailableAudioDevices> req ;
+        req.deserializeBase(j);
+        if ( j.contains("devices") ){
+            req.setDevices(j.at("devices"));
+        }
+        return req ;
+    }
+
+    static void to_json(json& j, const Request<RequestType::GetAvailableAudioDevices>& req){
+        req.serializeBase(j);
+        if ( req.devices().size() > 0 ){
+            j["devices"] = req.devices() ;
+        }
+    }
+};
+} 
+
+#endif // AVAILABLE_AUDIO_DEVICE_REQUEST_HPP_
